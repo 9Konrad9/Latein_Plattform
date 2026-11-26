@@ -93,6 +93,54 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
   Formenspiel hätte abschreiben müssen. Was im Kastell BLIEB, ist das Bauen einer Runde:
   welche vier Antworten nebeneinander stehen (`buildRoundFromSlots`, `waehleDistraktoren`,
   die Achsen-Logik). Das ist eine andere Frage als „welche Formen gibt es".
+
+  **DIE QUANTITÄT ENTSCHEIDET NICHT ÜBER DEN KASUS** (November 2026, aus dem Unterricht
+  gemeldet). `LudiFormen.ohneLaengen(form)` und `gleicheSchreibung(a, b)` – zwei Formen
+  sind für das Auge DIESELBE, wenn sie sich nur in der Länge unterscheiden.
+  - **Der Anlass, wörtlich:** „Die Spiele unterscheiden oft durch die Quantität auf der
+    Endung, in der Realität treffen wir diese Unterscheidung nicht, da oft die Quantitäten
+    nicht eingezeichnet sind. Es ist blöd, weil die Schülis nicht verstehen, warum *statua*
+    mit langem a nicht in den Nominativ passt, obwohl die Endung doch technisch gesehen
+    stimmt." **Eine Unterscheidung, die am Schriftbild nicht zu treffen ist, darf kein
+    Falsch kosten.**
+  - **ES SIND ZWEI DEKLINATIONEN, nicht eine** (`latein-tests/probe-quantitaet.js`):
+
+    | Paar | Wörter | Beispiel |
+    |---|---|---|
+    | Nom Sg = Abl Sg | **70 von 79** a-Deklination | *statua* / *statuā* |
+    | Nom Sg = Gen Sg = Nom Pl = Akk Pl | **21 von 21** u-Deklination | *manus* / *manūs* |
+
+    Zusammen **91 von 342 Nomen (27 %)**. Die u-Deklination ist der härtere Fall – bei
+    *exercitus* fallen VIER Lesarten auf eine Schreibung. Betroffen sind **6 % der
+    Nomenformen** je Lektionsspanne (ab L7, wenn der Ablativ dazukommt).
+  - **DIE VERBEN SIND AUCH BETROFFEN, und ich hatte sie beim Fragen übersehen**
+    (`probe-quantitaet-verben.js`): nur **0,8 bis 1,6 %** der Verbformen, aber es sind
+    genau die klassischen Fälle – *venit/vēnit*, *legit/lēgit*, *fugit/fūgit* (Präsens
+    gegen Perfekt, 3. Sg und 1. Pl, 9 Verben) und **80 Verben** mit *vinceris/vincēris*
+    (Präsens gegen Futur I Passiv, konsonantische Konjugation). Die Regel gilt deshalb
+    für Nomen UND Verben.
+  - **`ohneLaengen` nimmt genau sechs Buchstaben weg** – ā ē ī ō ū ȳ. Gemessen sind das
+    alle, die in erzeugten Formen überhaupt vorkommen: keine Breven, nichts Kombinierendes,
+    alles in NFC. Die deutschen Umlaute in Bedeutungen und Hinweisen bleiben unberührt,
+    sie stehen nie in einer lateinischen Form.
+  - **Warum hier und nicht dreimal in den Spielen:** Scrīnium verteilt danach seine Fächer,
+    das Kastell seine Distraktoren, Pronomina seine Antwortknöpfe. Pronomina bindet
+    `formen.js` seitdem ein, nur für diese eine Funktion – eine zweite Makrontabelle wäre
+    genau die Stelle, die auseinanderläuft.
+
+  **Was die drei Spiele daraus machen, ist VERSCHIEDEN, und zwar mit Grund:**
+  - **Scrīnium zeigt die Form OHNE Längen** (Entscheidung des Fachlehrers) – „statua",
+    wie im Text. Das Lemma darunter behält seine Längen, denn es ist der
+    Vokabelheft-Eintrag. Dort IST der Strich der verdeckte Hinweis, den es zu entfernen
+    gilt.
+  - **Pronomina behält die Längen auf dem Knopf.** Dort ist die Form die ANTWORT, nicht
+    die Frage – gefragt wird nach KNG-Kongruenz, der Kasus steht in der Aufgabe. Verhindert
+    wird nur, dass zwei Knöpfe dasselbe Schriftbild tragen (*illā* neben *illa*): Davon war
+    einer falsch gewertet, und zu unterscheiden waren sie nicht. Gemessen 2–5 % der Runden,
+    jetzt 0 von 600.
+  - **Villa ist gar nicht betroffen** – es fragt nur Nom, Gen und Akk ab (`erlaubteFaelle`),
+    der Ablativ kommt dort nicht vor. Gemessen 0 Kollisionen in 600 Runden. **Das steht
+    hier, damit niemand es noch einmal nachsieht.**
 - `fehlerbanner.js` – **auf JEDER der 20 Seiten, und als erstes Skript** (Oktober 2026).
   Fängt `error` und `unhandledrejection` ab und zeigt die Meldung samt Zeilennummer in
   einem roten Band oben, mit der Bitte, den Text der Lehrkraft zu zeigen.
@@ -657,6 +705,32 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
   `startDefense()` siebt den Topf **vor** dem Start, `showWave()` zieht notfalls ein anderes
   Wort. `test-antworten.js` spielt dafür jede Lektionsauswahl durch – einzeln und als Bereich.
 
+  **„GLEICHE FORM" HEISST SEIT NOVEMBER 2026 „GLEICHES SCHRIFTBILD."** Der Stein zeigt die
+  Form ohne Längen, und `gleicheSchreibung()` entscheidet über die Distraktoren (siehe
+  `formen.js`). Damit steht „Nominativ Singular" nie als FALSCHE Antwort neben einem
+  *statua*, dessen Ziel der Ablativ ist – gemessen über **2124 Runden bis L20: null
+  Verstöße**. Gekostet hat es nichts: Die Ablehnungsquote ist unverändert (33 % bis L2 –
+  dort fehlen schlicht vier unterscheidbare Labels –, 0 % ab L7).
+  - **Die Rückmeldung nennt die andere Lesart**, sonst bliebe unerklärt, warum *statua*
+    hier der Ablativ sein soll: „Das ist korrekt der Ablativ Singular. Dieselbe Schreibung
+    ist auch der Nominativ Singular — im Text siehst du den Unterschied nicht, weil die
+    Längen dort nicht stehen."
+  - **ECHTE HOMONYME BLEIBEN DABEI DRAUSSEN**, und daran hängt die Verhältnismäßigkeit:
+    *fīliae* ist Genitiv, Dativ UND Nominativ Plural – aber nicht wegen einer Länge, die
+    Formen sind Zeichen für Zeichen gleich. Gemessen trägt eine Zielform ab L9 in **60 %**
+    der Fälle irgendeine Mit-Lesart, aber nur in **6 %** ist die Länge schuld. Stünde der
+    Satz bei allen, erklärte er in 54 % der Runden etwas Falsches.
+  - **WAS DAMIT NICHT GEBAUT IST, obwohl es so entschieden war:** Der Fachlehrer hatte
+    „beide Bezeichnungen als richtig werten" gewählt – also BEIDE Lesarten als Knöpfe,
+    beide zählen. Beim Messen danach kam heraus, dass meine Frage von einer falschen Zahl
+    ausging: Ich hatte 6 % genannt, aber die Regel lässt sich nicht auf die Längenpaare
+    beschränken, ohne willkürlich zu werden – und generisch angewandt hätten ab L9 in
+    **62 % der Runden zwei oder drei von vier Knöpfen** gestimmt. Das wäre ein anderes
+    Spiel. Gebaut ist deshalb die engere Fassung (Mit-Lesart nie als falsche Antwort, dafür
+    in der Erklärung benannt); sie nimmt die Ungerechtigkeit vollständig weg, ohne das
+    Spielprinzip „genau eine richtige Antwort" anzutasten. **Das steht hier als offene
+    Entscheidung, nicht als erledigt.**
+
   **Modus 3: Nur Passivformen** (Oktober 2026, für eine 8. Klasse, die das Passiv neu hat).
   Gefragt wird ausschließlich eine Passivform; alles andere bleibt wie in Modus 2.
   - **Eingeschränkt ist nur das ZIEL, nicht die Distraktoren.** `buildRoundFromSlots()` nimmt
@@ -706,6 +780,18 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     (232 Formen bis L20) und Nominativ+Akkusativ (140). **Beide Fächer gelten**, und die
     Rückmeldung nennt die zweite Lesart: „Richtig – und auch Ablativ." So lernt man sie beim
     Richtigliegen, nicht beim Scheitern.
+  - **DAS PERGAMENT TRÄGT SEIT NOVEMBER 2026 KEINEN LÄNGENSTRICH MEHR** (siehe die
+    Quantitätsregel bei `formen.js`). Gruppiert wird nach dem SCHRIFTBILD: „statua" ist EIN
+    Pergament und gehört in den Nominativ UND in den Ablativ – genau wie „filiae" in
+    Genitiv, Dativ und Nominativ Plural gehört. Gemessen bis L12: **35 Formen** gelten
+    jetzt für beide Fächer, **kein einziges Pergament** trägt noch ein Makron.
+    **Die Obergrenze steigt dadurch von drei auf VIER Fächer** – aber erst ab der
+    u-Deklination (L26): *exercitus* ist Nom Sg, Gen Sg, Nom Pl und Akk Pl, das sind 12 von
+    1806 Formen bis L31. Bis L12 bleibt es bei drei. `test-scrinium.js` prüft BEIDE Spannen:
+    bis L12 wäre eine Vier ein Fehler, ab L31 ihr Fehlen.
+    Nebenwirkung, die man kennen muss: Der Anteil mehrdeutiger Formen steigt von 32 % auf
+    rund 43 %, die Trophäe *Doppelblick* wird also leichter. Das ist die harmlose Richtung
+    („nach unten rücken, nie nach oben") und bleibt so.
     Daraus folgt auch, warum das Spiel **ohne Satz** auskommt: Im Satz wäre der Kasus
     eindeutig, aber dann übt man Syntax. Hier geht es um die Form allein – deshalb steht das
     Lemma dabei, sonst wäre *servīs* nicht entscheidbar (es könnte von *servāre* kommen).

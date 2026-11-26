@@ -12,6 +12,10 @@
     <script src="lessonFilter.js"></script>
     <script src="nounEngine.js"></script>
     <script src="verbEngine.js"></script>
+    <!-- Nur wegen LudiFormen.gleicheSchreibung: Zwei Antworten, die nur ein
+         Laengenstrich trennt, darf es nicht geben. Die Regel steht an EINER
+         Stelle (formen.js) und nicht noch einmal hier. -->
+    <script src="formen.js"></script>
     <link rel="stylesheet" href="theme.css">
     <style>
 
@@ -459,19 +463,35 @@
             const nounForm = nounDecl[numKey][caseKey];
             const correct = table[gender][numKey][caseKey];
 
+            /* ZWEI ANTWORTEN, DIE NUR EIN LAENGENSTRICH TRENNT, GIBT ES NICHT
+               (November 2026). "illā" und "illa" sind auf einem Knopf dasselbe
+               Bild - eine davon waere falsch gewertet worden, ohne dass sie zu
+               unterscheiden ist. Gemessen traf das 2 bis 5 % der Runden
+               (latein-tests/probe-quantitaet-spiele.js). `istDoppel` vergleicht
+               deshalb das Schriftbild, nicht die Form; die Laenge bleibt auf dem
+               Knopf stehen, denn hier ist sie Teil der ANTWORT und nicht der
+               verdeckte Hinweis wie in Scrīnium. Begruendung in formen.js. */
+            const istDoppel = (f, liste) =>
+                LudiFormen.gleicheSchreibung(f, correct) ||
+                liste.some(x => LudiFormen.gleicheSchreibung(f, x));
+
             const distractorSet = new Set();
             ['m', 'f', 'n'].filter(g => g !== gender).forEach(g => distractorSet.add(table[g][numKey][caseKey]));
             CASE_KEYS.filter(c => c !== caseKey).sort(() => Math.random() - 0.5).slice(0, 2).forEach(c => distractorSet.add(table[gender][numKey][c]));
             distractorSet.add(table[gender][numKey === 'sg' ? 'pl' : 'sg'][caseKey]);
-            distractorSet.delete(correct);
-            let distractors = [...distractorSet].sort(() => Math.random() - 0.5).slice(0, 3);
-            while (distractors.length < 3) {
+            let distractors = [];
+            [...distractorSet].sort(() => Math.random() - 0.5).forEach(f => {
+                if (distractors.length < 3 && !istDoppel(f, distractors)) distractors.push(f);
+            });
+            let schutz = 0;
+            while (distractors.length < 3 && schutz++ < 60) {
                 const g = ['m', 'f', 'n'][Math.floor(Math.random() * 3)];
                 const n2 = ['sg', 'pl'][Math.floor(Math.random() * 2)];
                 const c = CASE_KEYS[Math.floor(Math.random() * 5)];
                 const f = table[g][n2][c];
-                if (f !== correct && !distractors.includes(f)) distractors.push(f);
+                if (!istDoppel(f, distractors)) distractors.push(f);
             }
+            if (distractors.length < 3) return null;
 
             return {
                 latin: `___ ${nounForm}`,
@@ -550,7 +570,22 @@
                 }
                 currentMode = 'demonstrativ';
                 orderedCases = [];
-                for (let i = 0; i < 12; i++) orderedCases.push(generateDemonstrativRound(nounPool));
+                /* Der Rundenbauer gibt `null`, wenn sich keine vier
+                   unterscheidbaren Formen finden lassen (siehe `istDoppel`
+                   dort). Ungeprueft weitergereicht waere das ein Absturz in
+                   showCase - `c.latin` auf null; genau dieser Fehler stand
+                   schon einmal in ViaRomana. Also neu wuerfeln, und lieber
+                   eine Runde kuerzer als eine Runde kaputt. */
+                for (let i = 0; i < 12; i++) {
+                    let runde = null, versuche = 0;
+                    while (!runde && versuche++ < 25) runde = generateDemonstrativRound(nounPool);
+                    if (runde) orderedCases.push(runde);
+                }
+                if (!orderedCases.length) {
+                    alert('Für diese Lektionsauswahl lässt sich keine saubere Runde bauen. '
+                        + 'Bitte wähle weitere Lektionen.');
+                    return;
+                }
                 currentIdx = 0; correctCount = 0;
                 LudiReview.zuruecksetzen(wdh);
                 document.getElementById('start-screen').style.display = 'none';

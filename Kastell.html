@@ -288,12 +288,44 @@
            "officia" ist Nom.Pl. UND Akk.Pl.), ein Slot mit demselben Label
            ebenso. Bleiben weniger als drei, laesst sich die Frage nicht mit vier
            Knoepfen stellen - dann wird sie nicht gestellt. */
+        /* "Dieselbe Form" heisst seit November 2026: dasselbe SCHRIFTBILD.
+           "statua" und "statuā" sind fuer eine Schuelerin nicht zu
+           unterscheiden - im Text stehen die Laengen nicht -, also ist
+           "Nominativ Singular" eine RICHTIGE Lesart von "statuā" und darf
+           nicht als falsche Antwort danebenstehen. Dasselbe bei den Verben:
+           venit/vēnit, legit/lēgit, vinceris/vincēris. Begruendung und
+           Messung in formen.js. */
         function brauchbareDistraktoren(slots, ziel) {
             const labels = new Set();
             slots.forEach(s => {
-                if (s.form !== ziel.form && s.label !== ziel.label) labels.add(s.label);
+                if (!LudiFormen.gleicheSchreibung(s.form, ziel.form) && s.label !== ziel.label)
+                    labels.add(s.label);
             });
             return labels.size;
+        }
+
+        /* Die anderen Lesarten, die NUR DIE LAENGE verdeckt - fuer die
+           Rueckmeldung. Wer "statua" als Nominativ liest und "Ablativ
+           Singular" anklicken muss, soll erfahren, dass beides gleich
+           aussieht; sonst bleibt die richtige Antwort ein Raetsel.
+
+           ECHTE HOMONYME BLEIBEN DRAUSSEN (s.form === ziel.form), und das ist
+           der Unterschied, auf den es ankommt: "fīliae" ist Genitiv, Dativ UND
+           Nominativ Plural, aber nicht wegen einer Laenge - die Formen sind
+           Zeichen fuer Zeichen gleich. Gemessen traegt eine Zielform ab L9 in
+           60 % der Faelle irgendeine Mit-Lesart, aber nur in 6 % ist die
+           Laenge schuld. Wuerde der Satz bei allen stehen, erklaerte er in
+           54 % der Runden etwas Falsches - und das Kastell hat die echten
+           Homonyme noch nie erklaert, ohne dass es gestoert haette. */
+        function mitLesarten(slots, ziel) {
+            const raus = [];
+            slots.forEach(s => {
+                if (s.label === ziel.label) return;
+                if (s.form === ziel.form) return;
+                if (!LudiFormen.gleicheSchreibung(s.form, ziel.form)) return;
+                if (raus.indexOf(s.label) === -1) raus.push(s.label);
+            });
+            return raus;
         }
 
         function buildRoundFromSlots(slots, zielDarf) {
@@ -317,8 +349,11 @@
             // Lieber keine Runde als eine mit drei Knoepfen oder einem Doppelgaenger.
             if (falsche.length < 3) return null;
             return {
-                targetForm: target.form,
+                /* Auf dem Stein steht das Schriftbild, nicht die Form mit
+                   Makra: genau das, was im Text und an der Tafel steht. */
+                targetForm: LudiFormen.ohneLaengen(target.form),
                 correctLabel: target.label,
+                auchLesbarAls: mitLesarten(slots, target),
                 options: [target.label, ...falsche].sort(() => Math.random() - 0.5)
             };
         }
@@ -386,9 +421,13 @@
             const zielWorte = wortzahl(ziel.form);
 
             // Keine homonymen Formen als "falsch" anbieten: Nom./Akk. Plural bei
-            // Neutra sind identisch und damit beide richtig.
+            // Neutra sind identisch und damit beide richtig. Seit November 2026
+            // zaehlt dabei das Schriftbild - statua/statuā ist fuer das Auge
+            // dieselbe Form (siehe brauchbareDistraktoren).
             const kandidaten = slots
-                .filter((s, i) => i !== targetIdx && s.form !== ziel.form && s.label !== ziel.label)
+                .filter((s, i) => i !== targetIdx &&
+                        !LudiFormen.gleicheSchreibung(s.form, ziel.form) &&
+                        s.label !== ziel.label)
                 .map(s => ({ slot: s, achsen: abweichendeAchsen(zielMerkmale, s.merkmale || {}) }))
                 .sort((a, b) => {
                     const ga = Math.abs(wortzahl(a.slot.form) - zielWorte);
@@ -703,12 +742,23 @@
             const unlock = LudiProgress.recordCategoryAttempt(category, isCorrect);
             if (unlock) AchievementToast.show(unlock);
 
+            /* Sieht eine andere Lesart genauso aus, wird sie GENANNT - sonst
+               bleibt unerklaert, warum "statua" hier der Ablativ sein soll.
+               Diese Lesart steht nie als falsche Antwort daneben (siehe
+               brauchbareDistraktoren); hier erfaehrt man, dass es sie gibt. */
+            const auch = (currentRound.auchLesbarAls || []);
+            const auchSatz = auch.length
+                ? `<br><br>Dieselbe Schreibung ist auch ${auch.length > 1 ? '' : 'der '}` +
+                  `<strong>${auch.join('</strong> und <strong>')}</strong>` +
+                  ` — im Text siehst du den Unterschied nicht, weil die Längen dort nicht stehen.`
+                : '';
+
             if (isCorrect) {
                 if (LudiReview.laeuft(wdh)) LudiReview.treffer(wdh);
                 selectedBtn.classList.add('correct');
                 fbTitle.innerText = "🛡️ ABGEWEHRT!";
                 fbTitle.style.color = "#4CAF50";
-                fbText.innerHTML = `Hervorragend! Die Form stammt von <strong>${currentTargetObj.latin}</strong> (${currentTargetObj.meaning}).<br><br>Das ist korrekt ${article} <strong>${currentCorrectAnswer}</strong>.`;
+                fbText.innerHTML = `Hervorragend! Die Form stammt von <strong>${currentTargetObj.latin}</strong> (${currentTargetObj.meaning}).<br><br>Das ist korrekt ${article} <strong>${currentCorrectAnswer}</strong>.${auchSatz}`;
             } else {
                 if (!LudiReview.laeuft(wdh)) {
                     LudiReview.merken(wdh, { targetObj: currentTargetObj, round: currentRound });
@@ -728,7 +778,7 @@
 
                 fbTitle.innerText = "💥 TREFFER!";
                 fbTitle.style.color = "#F44336";
-                fbText.innerHTML = `Achtung, die Mauer bröckelt!<br><br>Gesucht war ${article} <strong>${currentCorrectAnswer}</strong> ${wordTypeLabel} <strong>${currentTargetObj.latin}</strong>.`;
+                fbText.innerHTML = `Achtung, die Mauer bröckelt!<br><br>Gesucht war ${article} <strong>${currentCorrectAnswer}</strong> ${wordTypeLabel} <strong>${currentTargetObj.latin}</strong>.${auchSatz}`;
             }
         }
 

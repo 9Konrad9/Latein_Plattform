@@ -28,6 +28,47 @@ const LudiFormen = (() => {
         "1. Person Singular", "2. Person Singular", "3. Person Singular",
         "1. Person Plural", "2. Person Plural", "3. Person Plural"
     ];
+    /* ---------- DIE QUANTITÄT ENTSCHEIDET NICHT ÜBER DEN KASUS ----------
+       (November 2026, aus dem Unterricht gemeldet)
+
+       "statua" und "statuā" sind für eine Schülerin DASSELBE Schriftbild. Im
+       Lehrbuchtext und in der Lektüre stehen die Längen nicht, also KANN sie
+       den Nominativ vom Ablativ nicht unterscheiden - und ein Spiel, das ihr
+       für "Nominativ" ein Falsch gibt, bestraft sie für etwas, das sie am
+       Papier nicht sehen kann. Der Fachlehrer: "Es ist blöd, weil die Schülis
+       nicht verstehen, warum statua mit langem a nicht in den Nominativ passt,
+       obwohl die Endung doch technisch gesehen stimmt."
+
+       Gemessen (latein-tests/probe-quantitaet.js) betrifft das 91 von 342
+       Nomen (27 %) und zwei Klassen:
+         a-Deklination  70 von 79   Nom Sg = Abl Sg            (statua/statuā)
+         u-Deklination  21 von 21   Nom Sg = Gen Sg = Nom/Akk Pl (manus/manūs)
+       Die u-Deklination ist der härtere Fall - bei "exercitus" fallen VIER
+       Lesarten auf eine Schreibung.
+
+       `ohneLaengen` nimmt genau die sechs Makronbuchstaben weg, die im
+       Wortschatz überhaupt vorkommen (gemessen: ā ē ī ō ū ȳ, keine Breven,
+       alles in NFC). Die deutschen Umlaute in Bedeutungen und Hinweisen bleiben
+       unangetastet - sie stehen nie in einer lateinischen Form.
+
+       `gleicheSchreibung` ist der Vergleich, den die Spiele brauchen: Zwei
+       Formen sind für das Auge dieselbe, wenn sie sich nur in der Länge
+       unterscheiden. Er steht HIER und nicht dreimal in den Spielen - Scrīnium
+       verteilt danach seine Fächer, das Kastell seine Distraktoren, Pronomina
+       seine Antwortknöpfe. Drei Stellen mit derselben Logik driften
+       auseinander. */
+    const LAENGEN = {
+        'ā': 'a', 'ē': 'e', 'ī': 'i', 'ō': 'o', 'ū': 'u', 'ȳ': 'y',
+        'Ā': 'A', 'Ē': 'E', 'Ī': 'I', 'Ō': 'O', 'Ū': 'U', 'Ȳ': 'Y'
+    };
+    function ohneLaengen(form) {
+        if (form === null || form === undefined) return form;
+        return String(form).replace(/[āēīōūȳĀĒĪŌŪȲ]/g, z => LAENGEN[z]);
+    }
+    function gleicheSchreibung(a, b) {
+        return ohneLaengen(a) === ohneLaengen(b);
+    }
+
     const KASUS_LABELS = { Nom: 'Nominativ', Gen: 'Genitiv', Dat: 'Dativ', Akk: 'Akkusativ', Abl: 'Ablativ' };
     const KASUS_KEYS = ['Nom', 'Gen', 'Dat', 'Akk', 'Abl'];
     const KASUS_FELD = { Nom: 'nom', Gen: 'gen', Dat: 'dat', Akk: 'akk', Abl: 'abl' };
@@ -266,6 +307,7 @@ const LudiFormen = (() => {
 
     return {
         nomenSlots, verbSlots, istPassivform, kannPersoenlichesPassiv, hatPassivFormen,
+        ohneLaengen, gleicheSchreibung,
         PERSONEN, KASUS_LABELS, KASUS_KEYS, GEWICHT
     };
 })();

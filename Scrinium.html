@@ -605,10 +605,17 @@ function baueFormenTopf(nomen) {
     nomen.forEach(wort => {
         let slots;
         try { slots = LudiFormen.nomenSlots(wort, maxLektion); } catch (e) { return; }
+        /* Gruppiert wird nach dem SCHRIFTBILD, nicht nach der Form mit Laengen:
+           "statua" und "statuā" sind fuer das Auge dasselbe, also ist es EIN
+           Pergament, das in den Nominativ UND in den Ablativ gehoert - genau
+           wie "fīliae" in Genitiv, Dativ und Nominativ Plural gehoert. Der
+           Schluessel der Map ist damit zugleich die Aufschrift des Pergaments:
+           ohne Laengen, so wie es im Text steht. Begruendung in formen.js. */
         const nach = new Map();
         slots.forEach(s => {
-            if (!nach.has(s.form)) nach.set(s.form, []);
-            nach.get(s.form).push(s);
+            const schrift = LudiFormen.ohneLaengen(s.form);
+            if (!nach.has(schrift)) nach.set(schrift, []);
+            nach.get(schrift).push(s);
         });
         nach.forEach((gruppe, form) => {
             const kasusNamen = [...new Set(gruppe.map(s => s.merkmale.kasus))].sort();
@@ -702,10 +709,12 @@ function paradigmaFormen(wort) {
     const d = NounEngine.decline(wort);
     const nachForm = {};
     const raus = [];
+    /* Auch hier zaehlt das SCHRIFTBILD: "statua" traegt Nominativ UND Ablativ
+       Singular, und beide Faecher gelten (siehe baueFormenTopf und formen.js). */
     ['sg', 'pl'].forEach(num => {
         const numName = num === 'sg' ? 'Singular' : 'Plural';
         KASUS_ORDNUNG.forEach(k => {
-            const form = d[num][k];
+            const form = LudiFormen.ohneLaengen(d[num][k]);
             const key = k + '|' + numName;
             (nachForm[form] = nachForm[form] || []).push(key);
         });
@@ -713,7 +722,7 @@ function paradigmaFormen(wort) {
     ['sg', 'pl'].forEach(num => {
         const numName = num === 'sg' ? 'Singular' : 'Plural';
         KASUS_ORDNUNG.forEach(k => {
-            const form = d[num][k];
+            const form = LudiFormen.ohneLaengen(d[num][k]);
             raus.push({ form: form, wort: wort, keys: nachForm[form].slice(),
                         klasse: wort.gram_class,
                         kasusNamen: nachForm[form].map(x => KASUS_NAME[x.split('|')[0]]),
