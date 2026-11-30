@@ -224,11 +224,23 @@ const TREFFER_DUCK = 0.644;        // geduckter Kopf
 const TREFFER_BREIT = 0.70;        // ihr Kasten in der Breite, grosszuegig eng
 
 /* --- Hindernisse ---------------------------------------------------
-   Die Markisen-Durchfahrt liegt genau in der Mitte zwischen den beiden
-   Kaesten: 11,5 Punkte Abstand nach oben wie nach unten. */
-const DURCHFAHRT   = 0.759;
-const MARKISE_H    = 1.46, MARKISE_B = 1.73;   // so skaliert, dass der Saum sitzt
-const AMPHORE_H    = 0.60, AMPHORE_B = 1.13;
+   Die Durchfahrt liegt genau in der Mitte zwischen den beiden Kaesten:
+   11,5 Punkte Abstand nach oben wie nach unten. Sie steht FEST - die
+   Bilder werden danach skaliert, nicht umgekehrt.
+
+   MASSSTAB (November 2026): Die Hauswand war zehnmal zu klein, eine
+   Ladentuer niedriger als der Hund. Jetzt ist sie realistisch, und damit
+   muessten Hindernisse auf menschlichem Massstab gegen eine Tuer von
+   sieben Hundehoehen wie Puppenmoebel wirken. Deshalb sind es Dinge,
+   unter die ein Hund wirklich durchschluepft und ueber die er wirklich
+   springt: der TUCHSAUM eines Markttisches und ein flacher KORB.
+   Die Zahlen sind aus den fertigen Dateien abgeleitet
+   (scratchpad/konstanten.js), nicht gesetzt:
+     Stand 800x486, durchgehende Oeffnung bis 42,6 % -> Saum auf 0,759
+     Korb  600x292, Verhaeltnis 2,05:1 */
+const DURCHFAHRT = 0.759;
+const STAND_H = 1.78, STAND_B = 2.93;   // Markttisch, Saum sitzt auf DURCHFAHRT
+const KORB_H  = 0.60, KORB_B  = 1.23;   // flacher Korb, drueber gesprungen
 
 /* --- Sprung --------------------------------------------------------
    Muss 1,13 F Hindernis + 0,70 F eigenen Kasten ueberbruecken, also
@@ -285,12 +297,15 @@ const TOR_SCHUTZ = 5.0;            // m vor und nach dem Tor
    231 / 296 / 381 / 462 m. Dieselbe Leiter steht in progress.js. */
 const STRECKE_LEITER = [150, 220, 290, 360, 420, 480];
 
+/* Vollstaendige Dateinamen, auch die Endung: Die Kulisse ist ein JPEG
+   (sie braucht keine Durchsichtigkeit, und 4480x896 als PNG waeren
+   Megabytes), alles andere PNG mit Alpha. */
 const BILDER = {
-    lauf: ['issa_lauf1', 'issa_lauf2', 'issa_lauf3', 'issa_lauf4'],
-    ducken: 'issa_ducken',
-    amphoren: 'hindernis_amphoren',
-    markise: 'hindernis_markise',
-    kulisse: 'kulisse_haeuser'
+    lauf: ['issa_lauf1.png', 'issa_lauf2.png', 'issa_lauf3.png', 'issa_lauf4.png'],
+    ducken: 'issa_ducken.png',
+    korb: 'hindernis_korb.png',
+    stand: 'hindernis_stand.png',
+    kulisse: 'kulisse_gasse.jpg'
 };
 const LAUF_BILD_DAUER = 0.09;      // s je Laufbild
 
@@ -328,14 +343,14 @@ const spiel = {
 // Bilder laden
 // =====================================================================
 function ladeBilder() {
-    const namen = BILDER.lauf.concat([BILDER.ducken, BILDER.amphoren,
-                                      BILDER.markise, BILDER.kulisse]);
+    const namen = BILDER.lauf.concat([BILDER.ducken, BILDER.korb,
+                                      BILDER.stand, BILDER.kulisse]);
     let offen = namen.length;
     return new Promise(fertig => {
         namen.forEach(n => {
             const b = new Image();
             b.onload = b.onerror = () => { if (--offen === 0) { geladen = true; fertig(); } };
-            b.src = 'assets/issacurrit/' + n + '.png';
+            b.src = 'assets/issacurrit/' + n;
             bilder[n] = b;
         });
     });
@@ -381,7 +396,13 @@ function blindeLeinwand() {
 /* Die Bodenlinie liegt TIEF: Issa soll an der Hauswand entlangflitzen, und
    dafuer muss die Kulisse direkt hinter ihr stehen statt hinter einem
    Streifen Strasse. Es bleibt nur ein schmaler Gehweg. */
-function bodenY() { return bandH * 0.89; }
+/* Die Bodenlinie ist die GEHWEGLINIE DES BILDES - an ihr stehen Issa, die
+   Staende und die Koerbe. Gemessen am fertigen Bild (scratchpad/
+   konstanten.js): Das rote Sockelband endet bei 74,6 %, darunter die
+   Quaderschicht am Wandfuss, ab 84,9 % der Gehweg, ab 90 % Bordstein und
+   Gosse. Wer die Kulisse austauscht, misst diese Zahl neu. */
+const BODEN_ANTEIL = 0.849;
+function bodenY() { return bandH * BODEN_ANTEIL; }
 
 /* ---------------------------------------------------------------------
    DER SCHATTEN AUF DER WAND ist das, was einen Gegenstand an eine Flaeche
@@ -437,30 +458,44 @@ function zeichne() {
     ctx.fillStyle = himmel;
     ctx.fillRect(0, 0, breiteCSS, bodenY());
 
-    /* Die Kulisse steht DIREKT hinter Issa und fuellt das Band fast ganz -
-       sie soll an der Hauswand entlangflitzen, nicht vor einer fernen
-       Stadtsilhouette laufen. Die Marktstaende (siehe Hindernisse weiter
-       unten) stehen damit vor den Ladenfronten, wo sie hingehoeren.
+    /* DIE GASSE FUELLT DAS GANZE BAND, und zwar im Massstab 1:1 zu Issa.
+       Die alte Kulisse war zehnmal zu klein - eine Ladentuer war 0,7 mal
+       so hoch wie der Hund. Das neue Bild zeigt deshalb gar kein ganzes
+       Haus mehr, sondern nur den Streifen auf Hundeaugenhoehe: Tuerlaibung,
+       rotes Sockelband, Quaderschicht, Gehweg, Bordstein und Gosse. Die
+       Tuer laeuft oben aus dem Bild - genau das macht den Massstab.
+       Die Gehweglinie des Bildes IST die Bodenlinie (BODEN_ANTEIL), also
+       braucht es keinen gemalten Strassenstreifen mehr: Bordstein und
+       Wasserrinne des Bildes sind der Belag.
 
-       HIER STAND EIN DUNSTSCHLEIER, und die Begruendung dafuer war falsch.
-       Im Kommentar stand, er hebe Issas Kontrast gegen die Wand von 1,16
-       auf 2,30 - beides erfunden. Nachgemessen (scratchpad/kontrast-
-       kulisse.js): Ihr Fell rgb(240,240,224) steht zur haeufigsten
-       Wandfarbe rgb(240,224,208) bei 1,12, und MIT Schleier bei 1,13. Er
-       hat praktisch nichts getan.
-       Sichtbar machen sie zwei andere Dinge, und die bleiben: ihre eigene
-       dunkle Kontur (rgb(48,16,16)) und der Schatten auf dem Boden. Dazu
-       der Dunkelverlauf am Wandfuss weiter unten - der ist gemessen. */
-    /* KEINE PARALLAXE. Die Wand liegt in Issas Ebene, also bewegt sie sich
-       GENAU wie sie - hier stand ein eigener Zaehler mit 35 %, und damit
-       schob sich die Wand gegen die Staende, die davor stehen sollen.
-       Die Stelle kommt deshalb aus derselben Quelle wie alles andere, aus
-       `strecke`: Zwei Zaehler fuer dieselbe Bewegung laufen auseinander. */
+       KEINE PARALLAXE. Die Wand liegt in Issas Ebene, also bewegt sie sich
+       genau wie sie - die Stelle kommt aus derselben Quelle wie alles
+       andere, aus `strecke`. Zwei Zaehler fuer dieselbe Bewegung laufen
+       auseinander.
+
+       JEDE ZWEITE KACHEL WIRD GESPIEGELT. Eine Kachel ist 16,7 m breit,
+       bei 10 m/s also alle 1,7 Sekunden dieselbe Wand; gespiegelt
+       verdoppelt sich die Periode, ohne dass ein groesseres Bild noetig
+       waere. Gespiegelt wird um die Kachelmitte, damit die Naht die
+       Naht bleibt. */
     const k = bilder[BILDER.kulisse];
     if (k && k.width) {
-        const kh = bandH * 0.84, kb = kh * k.width / k.height;
-        let x = -((spiel.strecke * F) % kb);
-        while (x < breiteCSS) { ctx.drawImage(k, x, bodenY() - kh, kb, kh); x += kb; }
+        const kb = bandH * k.width / k.height;
+        const versatz = (spiel.strecke * F) % (kb * 2);
+        let x = -versatz;
+        let nr = 0;
+        while (x < breiteCSS) {
+            if (nr % 2 === 1) {
+                ctx.save();
+                ctx.translate(x + kb, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(k, 0, 0, kb, bandH);
+                ctx.restore();
+            } else {
+                ctx.drawImage(k, x, 0, kb, bandH);
+            }
+            x += kb; nr++;
+        }
     }
 
     /* Dunkelverlauf am Fuss der Wand - kein Anstrich, sondern der Schatten,
@@ -493,18 +528,11 @@ function zeichne() {
     ctx.fillStyle = fuss;
     ctx.fillRect(0, bodenY() - F * 2.3, breiteCSS, F * 2.3);
 
-    // Gehweg - dunkler als die Wand, damit Issa eine Standkante hat
-    ctx.fillStyle = '#6d5a42';
-    ctx.fillRect(0, bodenY(), breiteCSS, bandH - bodenY());
-    ctx.strokeStyle = 'rgba(60,45,25,0.35)';
-    ctx.lineWidth = Math.max(1, F * 0.02);
-    const fuge = F * 0.9;
-    let fx = -(spiel.strecke * F % fuge);
-    ctx.beginPath();
-    while (fx < breiteCSS) {
-        ctx.moveTo(fx, bodenY()); ctx.lineTo(fx - F * 0.12, bandH); fx += fuge;
-    }
-    ctx.stroke();
+    /* KEIN gemalter Gehweg mehr. Hier lagen ein brauner Streifen und
+       gezeichnete Pflasterfugen - beides hat das Bild jetzt selbst, samt
+       Bordstein und Wasserrinne, und zwar im selben Massstab wie die Wand.
+       Ein Farbstreifen darueber waere eine zweite Antwort auf dieselbe
+       Frage. */
 
     const issaX = breiteCSS * ISSA_X;
     const zuPx = m => issaX + (m - spiel.strecke) * F;
@@ -541,22 +569,22 @@ function zeichne() {
     spiel.hindernisse.forEach(h => {
         const x = zuPx(h.m);
         if (x < -3 * F || x > breiteCSS + 3 * F) return;
-        if (h.art === 'amphoren') {
-            const bi = bilder[BILDER.amphoren];
-            const hh = F * AMPHORE_H, bb = F * AMPHORE_B;
+        if (h.art === 'korb') {
+            const bi = bilder[BILDER.korb];
+            const hh = F * KORB_H, bb = F * KORB_B;
             standSchatten(x, bb * 0.9);
-            wandschatten(bi, 'amphoren', x - bb / 2, bodenY() - hh, bb, hh, 0.26);
+            wandschatten(bi, 'korb', x - bb / 2, bodenY() - hh, bb, hh, 0.26);
             if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - hh, bb, hh);
         } else {
-            const bi = bilder[BILDER.markise];
-            const hh = F * MARKISE_H, bb = F * MARKISE_B;
+            const bi = bilder[BILDER.stand];
+            const hh = F * STAND_H, bb = F * STAND_B;
             /* Der Saum sitzt auf DURCHFAHRT - die Durchfahrt bleibt also
                unveraendert, auch wenn der Stand anders gezeichnet wird.
                Die Pfosten stehen auf dem Gehweg, das Dach reicht ueber
                Issas Kopf hinweg. */
             standSchatten(x, bb * 0.85);
-            wandschatten(bi, 'markise', x - bb / 2, bodenY() - F * MARKISE_H, bb, hh, 0.26);
-            if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - F * MARKISE_H, bb, hh);
+            wandschatten(bi, 'stand', x - bb / 2, bodenY() - F * STAND_H, bb, hh, 0.26);
+            if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - F * STAND_H, bb, hh);
         }
     });
 
@@ -602,11 +630,11 @@ function kastenHoehe() { return spiel.duckt ? TREFFER_DUCK : TREFFER_LAUF; }
 
 function trifft(h) {
     const halb = TREFFER_BREIT / 2;
-    const hHalb = (h.art === 'amphoren' ? AMPHORE_B : MARKISE_B) / 2;
+    const hHalb = (h.art === 'korb' ? KORB_B : STAND_B) / 2;
     if (Math.abs(h.m - spiel.strecke) > halb + hHalb) return false;
     const unten = spiel.sprungY;                     // Issas Fuesse ueber dem Boden
     const oben = spiel.sprungY + kastenHoehe();      // ihr Kopf
-    if (h.art === 'amphoren') return unten < AMPHORE_H;
+    if (h.art === 'korb') return unten < KORB_H;
     return oben > DURCHFAHRT;                        // Markise: sie haengt von oben
 }
 
@@ -638,7 +666,7 @@ function baueVoraus() {
         if (!beiTor) {
             spiel.hindernisse.push({
                 m: m,
-                art: Math.random() < 0.5 ? 'amphoren' : 'markise',
+                art: Math.random() < 0.5 ? 'korb' : 'stand',
                 getroffen: false
             });
         }
@@ -1036,7 +1064,7 @@ window.IssaCurrit = {
     fensterFuer, antworten, ende, masseSetzen, zeichne, torOeffnen,
     konstanten: {
         TREFFER_LAUF, TREFFER_DUCK, TREFFER_BREIT, DURCHFAHRT,
-        MARKISE_H, MARKISE_B, AMPHORE_H, AMPHORE_B,
+        STAND_H, STAND_B, KORB_H, KORB_B,
         SPRUNG_SCHEITEL, SPRUNG_FLUGZEIT, SCHWERKRAFT, SPRUNG_V0,
         V_MAX, V_MIN, V_START, BONUS, MALUS, TOR_INTERVALL, ZEITLUPE,
         LAUF_DAUER, HERZEN, HIND_ABSTAND_MIN, HIND_ABSTAND_MAX, TOR_SCHUTZ,

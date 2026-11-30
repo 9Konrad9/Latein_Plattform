@@ -742,10 +742,74 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     Torschutz**, weil während des Fensters geantwortet und nicht ausgewichen wird; und
     ein **Ersatz-Zeichenkontext**, falls `getContext('2d')` null liefert – eine weiße
     Seite wäre das Schlimmste, und die Tests prüfen die Regeln damit kopflos.
-  - **DIE KULISSE STEHT DIREKT HINTER IHR** (gewünscht: „als würde sie an der Häuserwand
-    entlangflitzen"). Die Häuser füllen 84 % der Bandhöhe, der Gehweg nur 11 % – und
-    damit stehen die **Marktstände vor den Ladenfronten**, wo sie hingehören: Unter der
-    Markise duckt sie sich hindurch, über das Amphorengestell springt sie.
+  - **DER MASSSTAB: DIE WAND WAR ZEHNMAL ZU KLEIN** (November 2026, vom Fachlehrer
+    gemeldet: „sollte wirklich 1:1 zu Issa passen"). Gemessen an einem Maß, das jeder
+    kennt – der Ladentür:
+
+    | | alte Kulisse | realistisch | neue Kulisse |
+    |---|---|---|---|
+    | Ladentür, in Issa-Höhen | **0,7×** | ~7× | läuft oben aus dem Bild |
+
+    **Eine Ladentür war niedriger als der Hund.** Hochskalieren half nicht: Für 7× hätte
+    das 544 px hohe Bild auf 2800 px gezogen werden müssen, Faktor 5,2 – das sieht man
+    einer Strichzeichnung an. Also neu generiert.
+    - **DAS BAND IST NUR 3,33 ISSA-HÖHEN HOCH**, über dem Boden 2,82. (In meinem
+      Messskript stand `BAND_IN_F = 3.2 / 0.30` – aber 3,2 ist das **Seitenverhältnis**,
+      keine Höhe; heraus kamen 10,7 statt 3,33. Eine Konstante, die nach einer Höhe
+      aussieht und keine ist, führt genau dahin.)
+    - Daraus folgt der Zuschnitt: Das neue Bild zeigt **gar kein ganzes Haus**, sondern
+      den Streifen auf Hundeaugenhöhe – Türlaibung, rotes Sockelband, Quaderschicht,
+      Gehweg, Bordstein, Gosse. **Dass die Tür oben aus dem Bild läuft, IST der
+      Maßstab**, kein Fehler am Bild.
+    - **Die Gehweglinie des Bildes ist die Bodenlinie** (`BODEN_ANTEIL = 0.849`, am
+      fertigen Bild gemessen). Damit sind Bordstein und Wasserrinne des Bildes der Belag,
+      und der gemalte braune Streifen samt Pflasterfugen ist ersatzlos weg – er wäre eine
+      zweite Antwort auf dieselbe Frage.
+    - **Jede zweite Kachel wird gespiegelt.** Eine Kachel ist 16,7 m breit, bei 10 m/s
+      also alle 1,7 s dieselbe Wand; gespiegelt verdoppelt sich die Periode, ohne ein
+      größeres Bild.
+  - **DER MASSSTAB ENTSCHEIDET ÜBER DIE HINDERNISSE MIT**, und das ist der Teil, den man
+    beim Bestellen des Bildes übersieht. Die Durchfahrt steht mit **0,759 Issa-Höhen**
+    fest (sie folgt aus den Trefferkästen). Neben einer Tür von sieben Hundehöhen wäre ein
+    Marktstand auf Menschenmaß daneben **Puppenmöbel** – 0,76 von 7 sind 11 % der Türhöhe,
+    also ein Stand von 24 cm. Deshalb sind es jetzt Dinge, unter die ein Hund wirklich
+    durchschlüpft und über die er wirklich springt:
+    - **Der Tuchsaum eines Markttisches.** Das Tuch hängt fast bis zum Boden – bei echten
+      Markttischen ist das so –, und sie schlüpft unten durch. Der Tisch selbst darf dabei
+      ruhig menschengroß sein.
+    - **Ein flacher Korb** statt des Amphorengestells: 0,60 Issa-Höhen ≈ 19 cm, und ein
+      Gestell mit stehenden Amphoren sähe in dieser Größe wieder nach Puppenstube aus.
+    - Die Schlüssel heißen deshalb `korb` und `stand`, nicht mehr `amphoren` und
+      `markise`: **Ein Schlüssel namens `markise`, der einen Tisch zeichnet, ist genau die
+      Sorte Drift, gegen die der Rest dieses Buches argumentiert.**
+  - **DAS GENERIERTE BILD HATTE EINE QUERSTREBE**, die ich im Prompt nicht ausgeschlossen
+    hatte („nur die beiden Beine berühren den Boden" reichte nicht). Sie saß bei 13–21 %
+    der Objekthöhe, also mitten in der Lücke. Nähme man sie als Duck-Linie, müsste der
+    Stand **6,3 Issa-Höhen** hoch sein – das Band hat über dem Boden 2,82. Entfernt wird
+    sie in `scratchpad/strebe-raus.js`, und zwar zwischen den **Innenkanten der Beine**,
+    die je Zeile gemessen und dazwischen linear geführt werden.
+    **Der erste Versuch hat die Beine mitgeschnitten:** Ich bin vom Rahmenrand nach innen
+    gelaufen – aber der Rahmen wird von der **Tischplatte** bestimmt, die Beine stehen
+    weiter innen. Richtig ist, die zusammenhängenden deckenden Streifen der Zeile zu
+    suchen; der erste ist das linke Bein, der letzte das rechte.
+  - **Alle Maße kommen aus den FERTIGEN Dateien** (`scratchpad/konstanten.js`), nicht aus
+    den Vorlagen: `freistellen.js` beschneidet auf den Inhalt, dabei ändern sich die
+    Verhältnisse. Stand 800×486, durchgehende Öffnung bis 42,6 % → `STAND_H = 1.78`,
+    `STAND_B = 2.93`, Saum landet auf 0,759. Korb 600×292 → `KORB_H = 0.60`,
+    `KORB_B = 1.23`.
+  - **Der Dunkelverlauf am Wandfuß bleibt nötig, auch mit der neuen Wand** – gegengeprüft,
+    indem er abgeschaltet und neu gemessen wurde: **ohne ihn 1,75 / 1,36 / 1,21 / 1,24**,
+    mit ihm 6,54 / 5,02 / 3,77 / 3,39. Die neue Wand ist auf Issas Höhe heller als sie
+    aussieht (Türlaibungen und heller Stein).
+  - **Der Steuermann im Test musste die BREITE lernen.** Als der Stand von 1,73 auf 2,93
+    Issa-Breiten wuchs, begann die Berührung schon bei 1,82 Abstand – er duckte erst bei
+    1,5 und rannte jedes Mal hinein, der Lauf endete nach elf Sekunden an den Herzen. Und
+    er muss geduckt **bleiben**, bis sie hinten heraus ist, sonst richtet er sich mitten
+    unter dem Tuch wieder auf. **Ein Hindernis hat zwei Maße, und das zweite vergisst
+    man.**
+  - **Vorher** (die erste Fassung, Oktober-Stand): Die Häuser füllten 84 % der Bandhöhe,
+    der Gehweg 11 % – damit standen die Marktstände schon vor den Ladenfronten, nur eben
+    alles zehnmal zu klein.
     - **Issa ist ein weißer Hund auf weißen Hauswänden**, gemessen steht ihr Fell
       rgb(240,240,224) zur häufigsten Wandfarbe rgb(240,224,208) bei **1,12**.
     - **Hier stand zuerst ein Dunstschleier über der Kulisse, und seine Begründung war
