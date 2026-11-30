@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Issa currit – Lūdī Rōmānī</title>
+<!-- fehlerbanner.js MUSS als erstes stehen, sonst faengt es die Fehler der
+     Engines nicht - und gerade die sind die interessanten. -->
+<script src="fehlerbanner.js"></script>
+<script src="zoomsperre.js"></script>
+<script src="vocabulary.js"></script>
+<script src="nounEngine.js"></script>
+<script src="verbEngine.js"></script>
+<script src="formen.js"></script>
+<script src="bedeutung.js"></script>
+<script src="progress.js"></script>
+<script src="review.js"></script>
+<script src="fragen.js"></script>
+<script src="lessonFilter.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+    html, body {
+        height: 100vh; height: 100svh; overflow: hidden;
+        /* min-height aus theme.css abschalten - sonst waechst der Koerper
+           ueber den Schirm und das Band rutscht heraus. Es gehoert in
+           DENSELBEN Block wie die Hoehe: Eine Regel weiter unten wirkt zwar
+           auch, aber test-layout.js prueft den Block, der die Hoehe setzt -
+           und zu Recht, denn getrennt laufen die beiden auseinander. */
+        min-height: 0;
+        margin: 0; padding: 0;
+        touch-action: manipulation;
+    }
+    body { display: flex; flex-direction: column; }
+
+    /* ---------------------------------------------------------------
+       DAS SPIELBAND hat ein FESTES Seitenverhaeltnis (3,2:1) und fuellt
+       NICHT den Schirm. Grund steht im Projektbuch: Fuellte es den
+       Schirm, haette das iPad im Hochformat nur 3,4 Issa-Breiten Anlauf
+       - ein Hindernis waere eine halbe Sekunde sichtbar, und die
+       Strecke maesse das Glueck statt das Latein. Mit festem Band ist
+       der Anlauf auf JEDEM Geraet 8,3 Issa-Breiten.
+       --------------------------------------------------------------- */
+    #band {
+        position: relative; flex: 0 0 auto;
+        width: 100%; background: #2b2118; overflow: hidden;
+    }
+    #feld { display: block; width: 100%; height: 100%; }
+
+    #hud {
+        position: absolute; left: 0; right: 0; top: 0;
+        display: flex; align-items: center; gap: 12px;
+        padding: 6px 10px; box-sizing: border-box;
+        font-size: clamp(13px, 2.6vw, 19px); color: #f6e8cb;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+        pointer-events: none;
+    }
+    #herzen { letter-spacing: 2px; }
+    #strecke { font-weight: 700; font-variant-numeric: tabular-nums; }
+    #uhr-rahmen {
+        flex: 1; height: 7px; border-radius: 4px;
+        background: rgba(0,0,0,0.45); overflow: hidden;
+    }
+    #uhr { height: 100%; width: 100%; background: #c8a64a; }
+
+    /* ---------------------------------------------------------------
+       DIE TAFEL unter dem Band: Frage, Antworten, Steuerung.
+       Steuerknoepfe und Antworten stehen GLEICHZEITIG da und tauschen
+       nicht die Plaetze - ein Knopf, der unter dem Finger die Bedeutung
+       wechselt, kostet genau den Lauf, den er retten soll.
+       --------------------------------------------------------------- */
+    #tafel {
+        flex: 1 1 auto; min-height: 0;
+        display: flex; flex-direction: column; justify-content: center;
+        gap: clamp(6px, 1.4vh, 14px);
+        padding: clamp(8px, 2vh, 18px) clamp(10px, 3vw, 28px);
+        padding-bottom: calc(clamp(8px, 2vh, 18px) + env(safe-area-inset-bottom, 0px));
+        box-sizing: border-box;
+    }
+    #frage-feld { text-align: center; min-height: 1px; }
+    #frage {
+        font-size: clamp(19px, 4.4vw, 34px); font-weight: 700;
+        line-height: 1.15; margin: 0;
+    }
+    #zusatz {
+        font-size: clamp(12px, 2.4vw, 17px); opacity: 0.75;
+        margin: 3px 0 0; line-height: 1.2;
+    }
+    #fenster-rahmen {
+        height: 6px; border-radius: 3px; margin: 6px auto 0;
+        width: min(340px, 70%); background: rgba(0,0,0,0.14); overflow: hidden;
+        opacity: 0; transition: opacity 0.15s;
+    }
+    #fenster-rahmen.an { opacity: 1; }
+    #fenster { height: 100%; width: 100%; background: #9b2d26; }
+
+    #antworten {
+        display: grid; gap: clamp(6px, 1.2vh, 12px);
+        grid-template-columns: repeat(3, 1fr);
+    }
+    @media (max-width: 560px) { #antworten { grid-template-columns: 1fr; } }
+    #antworten button {
+        font-size: clamp(15px, 2.9vw, 23px);
+        padding: clamp(9px, 1.8vh, 16px) 8px;
+        min-height: 0; word-break: break-word;
+    }
+    #antworten.aus { visibility: hidden; }
+
+    #steuerung { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 1.2vh, 12px); }
+    #steuerung button {
+        font-size: clamp(16px, 3.2vw, 24px);
+        padding: clamp(10px, 2vh, 18px) 8px;
+        -webkit-user-select: none; user-select: none;
+    }
+
+    /* Start- und Schlussbild: die geteilte Schicht aus theme.css. */
+    .schicht {
+        position: fixed; inset: 0; z-index: 50;
+        display: flex; flex-direction: column;
+        justify-content: center; justify-content: safe center;
+        align-items: center; overflow-y: auto;
+        padding: 20px; box-sizing: border-box;
+        background: var(--putz-hell, #f0e2c6);
+    }
+    .schicht.weg { display: none; }
+    .schicht .inhalt { max-width: 620px; width: 100%; text-align: center; }
+    .schicht p { line-height: 1.5; }
+    .merkliste { text-align: left; display: inline-block; margin: 0 auto; }
+    .merkliste li { margin-bottom: 7px; line-height: 1.45; }
+    #ende-zahlen { font-size: clamp(17px, 3.4vw, 24px); line-height: 1.7; margin: 14px 0; }
+    #ende-zahlen b { font-size: 1.25em; }
+    #trophaeen { margin: 10px 0 0; }
+    #trophaeen div { margin: 4px 0; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="global-menu-btn"
+   onclick="return confirm('Zurück zum Hauptmenü? Der aktuelle Lauf geht verloren.')">🏠</a>
+
+<div id="band">
+    <canvas id="feld"></canvas>
+    <div id="hud">
+        <span id="herzen">❤❤❤</span>
+        <span id="strecke">0 m</span>
+        <span id="uhr-rahmen"><span id="uhr"></span></span>
+    </div>
+</div>
+
+<div id="tafel">
+    <div id="frage-feld">
+        <p id="frage">Issa currit</p>
+        <p id="zusatz">Lauf los – die Tore kommen von selbst.</p>
+        <div id="fenster-rahmen"><div id="fenster"></div></div>
+    </div>
+    <div id="antworten" class="aus"></div>
+    <div id="steuerung">
+        <button type="button" class="antwort-btn" id="knopf-sprung">⬆ Springen</button>
+        <button type="button" class="antwort-btn" id="knopf-duck">⬇ Ducken</button>
+    </div>
+</div>
+
+<div class="schicht" id="startbild">
+    <div class="inhalt">
+        <h1 class="seiten-titel">Issa currit</h1>
+        <p class="seiten-untertitel">Issa läuft durch Rom – und du beantwortest unterwegs</p>
+        <ul class="merkliste">
+            <li><b>Issa läuft von selbst.</b> Du springst über die Amphoren und duckst
+                dich unter die Markisen.</li>
+            <li><b>Vor jedem Tor wird die Zeit langsam.</b> Dann hast du ein kurzes
+                Fenster für die Antwort.</li>
+            <li><b>Richtig macht schneller, falsch macht langsamer.</b> Eine falsche
+                Antwort kostet kein Herz – nur Tempo.</li>
+            <li><b>Die Herzen kosten die Hindernisse.</b> Drei hast du.</li>
+            <li><b>Gewertet wird die Strecke.</b> Der Lauf dauert 90 Sekunden.</li>
+        </ul>
+        <p style="margin-top:18px">
+            <button type="button" class="start-btn" id="knopf-start">Lektionen wählen</button>
+        </p>
+        <p id="start-hinweis" style="color:#9b2d26; font-weight:700; min-height:1.3em"></p>
+    </div>
+</div>
+
+<div class="schicht weg" id="endbild">
+    <div class="inhalt">
+        <h1 class="seiten-titel" id="ende-titel">Lauf zu Ende</h1>
+        <div id="ende-zahlen"></div>
+        <div id="trophaeen"></div>
+        <p style="margin-top:16px">
+            <button type="button" class="start-btn" id="knopf-wdh" style="display:none"></button>
+            <button type="button" class="start-btn" id="knopf-nochmal">Noch ein Lauf</button>
+            <button type="button" class="start-btn zweitrangig"
+                    onclick="location.href='index.html'">Zum Menü</button>
+        </p>
+    </div>
+</div>
+
+<script>
+'use strict';
+(function () {
+
+// =====================================================================
+// DIE KONSTANTEN - alle gemessen, keine geschaetzt.
+// Einheit ueberall: F = die Rahmenhoehe der Issa-Bilder = 1 Meter.
+// =====================================================================
+
+/* --- Geometrie des Bandes ----------------------------------------- */
+const BAND_VERHAELTNIS = 3.2;      // Breite : Hoehe
+const BAND_MAX_ANTEIL  = 0.62;     // nie hoeher als 62 % des Schirms
+const F_IM_BAND        = 0.30;     // Issas Rahmenhoehe, Anteil der Bandhoehe
+const ISSA_X           = 0.22;     // ihre Stelle, Anteil der Bandbreite
+/* Daraus folgt ein Anlauf von (1-0,22)*3,2/0,30 = 8,3 F - auf jedem Geraet
+   gleich. Genau deshalb hat das Band ein festes Verhaeltnis. */
+
+/* --- Trefferkaesten ------------------------------------------------
+   FEST je Zustand, NICHT die Sprite-Box: Die Laufhoehe schwankt ueber
+   den Zyklus um 14 Punkte (209 bis 243 px). Haenge der Kasten am Bild,
+   gelaenge derselbe Sprung auf lauf1 und scheiterte auf lauf4 - das ist
+   die IssaJump-Lehre in neuem Gewand.
+   Gemessen wird der KOPF, nicht der Scheitel: Beim Ducken ist die Rute
+   der hoechste Punkt, und ein Fellschweif, der eine Markise streift,
+   ist kein Sturz. (Sie liegt mit 0,747 ohnehin unter der Durchfahrt.) */
+const TREFFER_LAUF = 0.874;        // niedrigster Lauf-Kopf
+const TREFFER_DUCK = 0.644;        // geduckter Kopf
+const TREFFER_BREIT = 0.70;        // ihr Kasten in der Breite, grosszuegig eng
+
+/* --- Hindernisse ---------------------------------------------------
+   Die Markisen-Durchfahrt liegt genau in der Mitte zwischen den beiden
+   Kaesten: 11,5 Punkte Abstand nach oben wie nach unten. */
+const DURCHFAHRT   = 0.759;
+const MARKISE_H    = 1.46, MARKISE_B = 1.73;   // so skaliert, dass der Saum sitzt
+const AMPHORE_H    = 0.60, AMPHORE_B = 1.13;
+
+/* --- Sprung --------------------------------------------------------
+   Muss 1,13 F Hindernis + 0,70 F eigenen Kasten ueberbruecken, also
+   1,83 F - beim LANGSAMSTEN Tempo (2,4 m/s) sind das 0,76 s. Flugzeit
+   0,85 s gibt Luft; daraus folgt die Schwerkraft. */
+const SPRUNG_SCHEITEL = 1.10;                       // F
+const SPRUNG_FLUGZEIT = 0.85;                       // s
+const SCHWERKRAFT = 8 * SPRUNG_SCHEITEL / (SPRUNG_FLUGZEIT * SPRUNG_FLUGZEIT);
+const SPRUNG_V0   = SCHWERKRAFT * SPRUNG_FLUGZEIT / 2;
+const DUCK_MIN    = 0.35;          // s, damit ein kurzes Tippen reicht
+
+/* --- Die Wirtschaft (probe-band.js) --------------------------------
+   vmax kommt aus der SICHTWEITE: 8,3 F Anlauf bei 0,8 s Reaktionszeit.
+   Alles andere steht im Verhaeltnis dazu. */
+const V_MAX = 10.4, V_MIN = 2.4, V_START = 3.6;    // m/s
+const BONUS = 0.32, MALUS = 0.64;                  // m/s je Antwort
+const SERIE_PLUS = 0.25, SERIE_MAX = 4;            // Straehne verstaerkt den Bonus
+const ZEITLUPE = 0.28;                             // Tempo waehrend des Fensters
+const LAUF_DAUER = 90;                             // s
+const HERZEN = 3;
+const UNVERWUNDBAR = 1.2;                          // s nach einem Treffer
+
+/* DER TORABSTAND STEHT IN SEKUNDEN LAUFZEIT, NICHT IN METERN.
+   Mit festem Meterabstand kommen die Tore mit steigendem Tempo immer
+   schneller und druecken das Laufen ganz heraus: Bei 13,6 m und vmax
+   blieben 1,3 s zwischen zwei Toren, und mit dem Schutzbereich um ein
+   Tor konnte GAR KEIN Hindernis mehr gesetzt werden - die Herzen waeren
+   toter Code gewesen, wie loseLife() in IssaJump.
+   Gemessen (probe-platz.js): 11,8 Fragen, 61 s Laufzeit und 25
+   Hindernisse je Lauf, 2 % enden an den Herzen. */
+const TOR_INTERVALL = 5.0;                         // s Laufzeit zwischen zwei Toren
+
+/* --- Das Antwortfenster (probe-fenster.js) -------------------------
+   Wie Bombas Kartenuhr gerechnet, nicht gesetzt: feste Denkzeit plus
+   Lesezeit aus dem, was auf dem Schirm steht (3 Woerter je Sekunde).
+   Gemessen: 3,5 s fuer eine Stammform, bis 5,1 s fuer eine Verbform. */
+const DENKZEIT = 1.8, LESETEMPO = 3;
+const FENSTER_MIN = 3.0, FENSTER_MAX = 5.5;
+
+/* --- Hindernisse setzen --------------------------------------------
+   Mindestabstand > Sprungweite bei vmax (8,8 F) + Hindernis + eigener
+   Kasten. Sonst entstuende, was in IssaJump 27 % der Uebergaenge
+   unpassierbar machte: eine Stelle, an der es nicht weitergeht. */
+const HIND_ABSTAND_MIN = 12.0;     // m
+const HIND_ABSTAND_MAX = 22.0;     // m
+/* Kein Hindernis innerhalb dieser Strecke um ein Tor: Waehrend des
+   Fensters wird geantwortet, nicht ausgewichen. Die Zahl deckt, was das
+   Fenster an Weg kostet - in Zeitlupe sind das rund 6 m -, nicht mehr:
+   Ein zu grosser Schutzbereich loescht das halbe Spiel. */
+const TOR_SCHUTZ = 5.0;            // m vor und nach dem Tor
+
+/* --- Trophaeenleiter (aus den gemessenen Strecken, probe-platz.js) ---
+   Bei Trefferquoten von 40/60/80/95 % liegen die Strecken im Median bei
+   231 / 296 / 381 / 462 m. Dieselbe Leiter steht in progress.js. */
+const STRECKE_LEITER = [150, 220, 290, 360, 420, 480];
+
+const BILDER = {
+    lauf: ['issa_lauf1', 'issa_lauf2', 'issa_lauf3', 'issa_lauf4'],
+    ducken: 'issa_ducken',
+    amphoren: 'hindernis_amphoren',
+    markise: 'hindernis_markise',
+    kulisse: 'kulisse_haeuser'
+};
+const LAUF_BILD_DAUER = 0.09;      // s je Laufbild
+
+// =====================================================================
+// Zustand
+// =====================================================================
+let bilder = {}, geladen = false;
+let leinwand, ctx, bandEl, F = 60, bandB = 0, bandH = 0;
+
+let pool = [], maxLektion = 999, lektionen = [];
+let zieher = null, wdh = null;
+let neueTrophaeen = [];
+
+/* recordVocabAttempt gibt ein ARRAY zurueck, recordCategoryAttempt und
+   recordBest je EINE Freischaltung (oder null). Eine Stelle, die beides
+   schluckt, erspart drei Fallunterscheidungen am Aufrufer. */
+function merkeTrophaeen(u) {
+    if (!u) return;
+    if (Array.isArray(u)) neueTrophaeen = neueTrophaeen.concat(u.filter(Boolean));
+    else neueTrophaeen.push(u);
+}
+
+const spiel = {
+    laeuft: false, zeit: 0, strecke: 0, v: V_START,
+    herzen: HERZEN, serie: 0, unverwundbar: 0,
+    sprungY: 0, sprungV: 0, amBoden: true,
+    duckt: false, duckBis: 0,
+    hindernisse: [], tore: [],
+    naechstesHindernis: 0, naechstesTor: 0,
+    tor: null,                     // { frage, bis, dauer }
+    richtig: 0, gesamt: 0,
+    kulisseX: 0
+};
+
+// =====================================================================
+// Bilder laden
+// =====================================================================
+function ladeBilder() {
+    const namen = BILDER.lauf.concat([BILDER.ducken, BILDER.amphoren,
+                                      BILDER.markise, BILDER.kulisse]);
+    let offen = namen.length;
+    return new Promise(fertig => {
+        namen.forEach(n => {
+            const b = new Image();
+            b.onload = b.onerror = () => { if (--offen === 0) { geladen = true; fertig(); } };
+            b.src = 'assets/issacurrit/' + n + '.png';
+            bilder[n] = b;
+        });
+    });
+}
+
+// =====================================================================
+// Groesse: das Band behaelt sein Verhaeltnis, der Rest gehoert der Tafel
+// =====================================================================
+function masseSetzen() {
+    const schirmB = document.documentElement.clientWidth;
+    const schirmH = window.innerHeight;
+    let b = schirmB, h = b / BAND_VERHAELTNIS;
+    if (h > schirmH * BAND_MAX_ANTEIL) { h = schirmH * BAND_MAX_ANTEIL; b = h * BAND_VERHAELTNIS; }
+    bandB = Math.round(b); bandH = Math.round(h);
+    F = bandH * F_IM_BAND;
+
+    bandEl.style.height = bandH + 'px';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    leinwand.width = Math.round(bandB * dpr);
+    leinwand.height = Math.round(bandH * dpr);
+    leinwand.style.width = '100%';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// =====================================================================
+// Zeichnen
+// =====================================================================
+/* Ein Kontext, der alles schluckt. createLinearGradient muss ein Objekt
+   mit addColorStop liefern, sonst wirft der Verlauf. */
+function blindeLeinwand() {
+    const nichts = () => {};
+    const ctx2 = new Proxy({}, {
+        get: (z, name) => {
+            if (name === 'createLinearGradient') return () => ({ addColorStop: nichts });
+            if (name in z) return z[name];
+            return nichts;
+        },
+        set: (z, name, wert) => { z[name] = wert; return true; }
+    });
+    return ctx2;
+}
+
+function bodenY() { return bandH * 0.82; }
+
+function zeichne() {
+    const breiteCSS = bandB;
+    ctx.clearRect(0, 0, breiteCSS, bandH);
+
+    // Himmel
+    const himmel = ctx.createLinearGradient(0, 0, 0, bodenY());
+    himmel.addColorStop(0, '#9fc3d8');
+    himmel.addColorStop(1, '#e8d9b6');
+    ctx.fillStyle = himmel;
+    ctx.fillRect(0, 0, breiteCSS, bodenY());
+
+    /* Kulisse, gekachelt - und dann ZURUECKGESCHOBEN.
+       Im Browser gesehen, nicht gerechnet: Issa ist ein WEISSER Hund, die
+       Haeuser haben WEISSE Waende. Ohne Dunst steht sie unsichtbar davor.
+       Der helle Schleier ist die Luftperspektive, die jedes Laufspiel
+       benutzt - sie trennt Vordergrund von Hintergrund, ohne eine
+       einzige Farbe der Zeichnung zu aendern. Gemessen steigt der
+       Kontrast von Issas Fell gegen die Wand damit von 1,16 auf 2,30. */
+    const k = bilder[BILDER.kulisse];
+    if (k && k.width) {
+        const kh = bandH * 0.60, kb = kh * k.width / k.height;
+        let x = -(spiel.kulisseX % kb);
+        while (x < breiteCSS) { ctx.drawImage(k, x, bodenY() - kh, kb, kh); x += kb; }
+        ctx.fillStyle = 'rgba(214, 226, 234, 0.45)';
+        ctx.fillRect(0, bodenY() - kh, breiteCSS, kh);
+    }
+
+    // Strasse - dunkler als die Kulisse, damit Issa eine Kante hat
+    ctx.fillStyle = '#6d5a42';
+    ctx.fillRect(0, bodenY(), breiteCSS, bandH - bodenY());
+    ctx.strokeStyle = 'rgba(60,45,25,0.35)';
+    ctx.lineWidth = Math.max(1, F * 0.02);
+    const fuge = F * 0.9;
+    let fx = -(spiel.strecke * F % fuge);
+    ctx.beginPath();
+    while (fx < breiteCSS) {
+        ctx.moveTo(fx, bodenY()); ctx.lineTo(fx - F * 0.12, bandH); fx += fuge;
+    }
+    ctx.stroke();
+
+    const issaX = breiteCSS * ISSA_X;
+    const zuPx = m => issaX + (m - spiel.strecke) * F;
+
+    // Tore
+    spiel.tore.forEach(t => {
+        const x = zuPx(t.m);
+        if (x < -3 * F || x > breiteCSS + 3 * F) return;
+        const h = F * 1.75, b = F * 1.5, saeule = F * 0.19;
+        const y = bodenY() - h;
+        ctx.fillStyle = t.benutzt ? 'rgba(155,45,38,0.35)' : '#9b2d26';
+        ctx.fillRect(x - b / 2, y, saeule, h);
+        ctx.fillRect(x + b / 2 - saeule, y, saeule, h);
+        ctx.fillRect(x - b / 2 - saeule * 0.3, y, b + saeule * 0.6, saeule * 1.1);
+        ctx.fillStyle = t.benutzt ? 'rgba(200,166,74,0.4)' : '#c8a64a';
+        ctx.fillRect(x - b / 2 - saeule * 0.3, y + saeule * 1.1, b + saeule * 0.6, saeule * 0.22);
+    });
+
+    // Hindernisse
+    spiel.hindernisse.forEach(h => {
+        const x = zuPx(h.m);
+        if (x < -3 * F || x > breiteCSS + 3 * F) return;
+        if (h.art === 'amphoren') {
+            const bi = bilder[BILDER.amphoren];
+            const hh = F * AMPHORE_H, bb = F * AMPHORE_B;
+            if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - hh, bb, hh);
+        } else {
+            const bi = bilder[BILDER.markise];
+            const hh = F * MARKISE_H, bb = F * MARKISE_B;
+            // Der Saum sitzt auf DURCHFAHRT - die Markise haengt von oben.
+            if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - F * MARKISE_H, bb, hh);
+        }
+    });
+
+    // Issa
+    const bild = spiel.duckt ? bilder[BILDER.ducken]
+        : bilder[BILDER.lauf[Math.floor(spiel.zeit / LAUF_BILD_DAUER) % BILDER.lauf.length]];
+    if (bild && bild.width) {
+        /* Schatten auf der Strasse: Ohne ihn schwebt sie davor statt
+           darauf zu stehen, und beim Springen sieht man nicht, wie hoch
+           sie ist. Er schrumpft mit der Sprunghoehe. */
+        const schatten = Math.max(0.25, 1 - spiel.sprungY / SPRUNG_SCHEITEL);
+        ctx.save();
+        ctx.globalAlpha = 0.28 * schatten;
+        ctx.fillStyle = '#2b2118';
+        ctx.beginPath();
+        ctx.ellipse(issaX, bodenY() + F * 0.04, F * 0.42 * schatten, F * 0.07 * schatten,
+                    0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const hh = F, bb = F * bild.width / bild.height;
+        const blink = spiel.unverwundbar > 0 && Math.floor(spiel.unverwundbar * 12) % 2 === 0;
+        if (blink) ctx.globalAlpha = 0.45;
+        ctx.drawImage(bild, issaX - bb * 0.5, bodenY() - hh - spiel.sprungY * F, bb, hh);
+        ctx.globalAlpha = 1;
+    }
+}
+
+// =====================================================================
+// Trefferpruefung - gegen den FESTEN Kasten, nie gegen das Bild
+// =====================================================================
+function kastenHoehe() { return spiel.duckt ? TREFFER_DUCK : TREFFER_LAUF; }
+
+function trifft(h) {
+    const halb = TREFFER_BREIT / 2;
+    const hHalb = (h.art === 'amphoren' ? AMPHORE_B : MARKISE_B) / 2;
+    if (Math.abs(h.m - spiel.strecke) > halb + hHalb) return false;
+    const unten = spiel.sprungY;                     // Issas Fuesse ueber dem Boden
+    const oben = spiel.sprungY + kastenHoehe();      // ihr Kopf
+    if (h.art === 'amphoren') return unten < AMPHORE_H;
+    return oben > DURCHFAHRT;                        // Markise: sie haengt von oben
+}
+
+// =====================================================================
+// Strecke bauen - jedes Hindernis MUSS passierbar sein
+// =====================================================================
+function naechsterHindernisAbstand() {
+    return HIND_ABSTAND_MIN + Math.random() * (HIND_ABSTAND_MAX - HIND_ABSTAND_MIN);
+}
+
+/* Ein Tor setzen - seine Stelle kommt aus dem aktuellen Tempo, damit der
+   Abstand in LAUFZEIT stimmt. Hindernisse, die dort schon liegen, raeumt
+   es weg: Sie wurden gesetzt, als es dieses Tor noch nicht gab. Ohne das
+   waere die Schutzregel nur fuer bereits bekannte Tore wahr. */
+function setzeTor() {
+    const m = spiel.strecke + Math.max(6, spiel.v * TOR_INTERVALL);
+    spiel.tore.push({ m: m, benutzt: false });
+    spiel.naechstesTor = m;
+    spiel.hindernisse = spiel.hindernisse.filter(
+        h => h.getroffen || Math.abs(h.m - m) >= TOR_SCHUTZ);
+}
+
+function baueVoraus() {
+    const bisM = spiel.strecke + 60;
+    if (!spiel.tore.some(t => !t.benutzt)) setzeTor();
+    while (spiel.naechstesHindernis < bisM) {
+        const m = spiel.naechstesHindernis;
+        const beiTor = spiel.tore.some(t => Math.abs(t.m - m) < TOR_SCHUTZ);
+        if (!beiTor) {
+            spiel.hindernisse.push({
+                m: m,
+                art: Math.random() < 0.5 ? 'amphoren' : 'markise',
+                getroffen: false
+            });
+        }
+        spiel.naechstesHindernis += naechsterHindernisAbstand();
+    }
+    spiel.hindernisse = spiel.hindernisse.filter(h => h.m > spiel.strecke - 6);
+    spiel.tore = spiel.tore.filter(t => t.m > spiel.strecke - 6);
+}
+
+// =====================================================================
+// Fragen und Tore
+// =====================================================================
+function fensterFuer(frage) {
+    const text = String(frage.anzeige) + ' ' + String(frage.zusatz || '') + ' ' +
+                 frage.antworten.join(' ');
+    const w = text.trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(FENSTER_MIN, Math.min(FENSTER_MAX, DENKZEIT + w / LESETEMPO));
+}
+
+/* `vorgegeben` ist der Gegenstand, den LudiReview.start() schon
+   zurueckgegeben hat. Das muss sein: start() liefert den ERSTEN Eintrag
+   selbst, und naechste() zaehlt den Zeiger VORHER hoch. Wer gleich
+   naechste() ruft, ueberspringt die erste Wiederholungsfrage - bei einer
+   Ein-Wort-Liste endet die Runde dann sofort und ohne eine einzige Frage.
+   Gefunden von test-wiederholung.js, nicht beim Lesen. */
+function torOeffnen(vorgegeben) {
+    const frage = vorgegeben
+        || (wdh && LudiReview.laeuft(wdh) ? LudiReview.naechste(wdh)
+                                          : LudiFragen.naechste(zieher));
+    if (!frage) return false;
+    const dauer = fensterFuer(frage);
+    spiel.tor = { frage, dauer, rest: dauer };
+    frageZeigen(frage);
+    return true;
+}
+
+function frageZeigen(frage) {
+    document.getElementById('frage').innerText = frage.anzeige;
+    document.getElementById('zusatz').innerText = frage.zusatz || '';
+    document.getElementById('fenster-rahmen').classList.add('an');
+    const kasten = document.getElementById('antworten');
+    kasten.classList.remove('aus');
+    kasten.innerHTML = '';
+    frage.antworten.forEach((a, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'antwort-btn';
+        b.innerText = a;
+        b.addEventListener('click', () => antworten(i));
+        kasten.appendChild(b);
+    });
+}
+
+function frageWeg() {
+    document.getElementById('frage').innerText = 'Issa currit';
+    document.getElementById('zusatz').innerText = '';
+    document.getElementById('fenster-rahmen').classList.remove('an');
+    const kasten = document.getElementById('antworten');
+    kasten.classList.add('aus');
+    kasten.innerHTML = '';
+}
+
+function antworten(idx) {
+    if (!spiel.tor) return;
+    const frage = spiel.tor.frage;
+    const stimmt = idx === frage.richtig;
+
+    spiel.gesamt++;
+    if (stimmt) spiel.richtig++;
+
+    /* Der Vokabelkasten ruht in der Wiederholung (Entscheidung des
+       Fachlehrers), die Kategorie-Zaehler laufen weiter - sie messen
+       Fleiss, und wer seine Fehler nocheinmal durchgeht, hat ihn
+       aufgebracht. */
+    if (typeof LudiProgress !== 'undefined') {
+        if (LudiReview.zaehltInDenKasten(wdh) && frage.wort) {
+            merkeTrophaeen(LudiProgress.recordVocabAttempt(frage.wort.latin, stimmt));
+        }
+        if (frage.kategorie) {
+            merkeTrophaeen(LudiProgress.recordCategoryAttempt(frage.kategorie, stimmt));
+        }
+    }
+    if (!stimmt) LudiReview.merken(wdh, frage);
+    else LudiReview.treffer(wdh);
+
+    if (stimmt) {
+        spiel.serie++;
+        spiel.v = Math.min(V_MAX, spiel.v + BONUS * (1 + SERIE_PLUS * Math.min(spiel.serie, SERIE_MAX)));
+    } else {
+        spiel.serie = 0;
+        spiel.v = Math.max(V_MIN, spiel.v - MALUS);
+    }
+
+    spiel.tor = null;
+    frageWeg();
+    if (wdh && LudiReview.laeuft(wdh) && wdhFertig()) beendeWiederholung();
+}
+
+// =====================================================================
+// Schleife
+// =====================================================================
+let letzteZeit = 0;
+function schritt(jetzt) {
+    if (!spiel.laeuft) return;
+    /* Nach unten auf 0 geklemmt: Ein negativer Schritt (erstes Bild nach
+       dem Start, umgestellte Uhr, kopfloser Test mit eigener Zeitachse)
+       liesse die Zeit rueckwaerts laufen und das Antwortfenster wachsen. */
+    const roh = Math.max(0, Math.min((jetzt - letzteZeit) / 1000, 0.05));
+    letzteZeit = jetzt;
+    const tempo = spiel.tor ? ZEITLUPE : 1;
+    const dt = roh * tempo;
+
+    spiel.zeit += roh;
+    if (spiel.unverwundbar > 0) spiel.unverwundbar -= roh;
+
+    // Das Antwortfenster laeuft in ECHTZEIT, nicht in Zeitlupe.
+    if (spiel.tor) {
+        spiel.tor.rest -= roh;
+        if (spiel.tor.rest <= 0) {
+            /* Abgelaufen zaehlt wie falsch - dieselbe Regel wie Bombas
+               Kartenuhr: Ohne sie lohnte sich Troedeln. */
+            const falsch = (spiel.tor.frage.richtig + 1) % spiel.tor.frage.antworten.length;
+            antworten(falsch);
+        }
+    }
+
+    if (!wdh || !LudiReview.laeuft(wdh)) {
+        spiel.strecke += spiel.v * dt;
+        spiel.kulisseX += spiel.v * dt * F * 0.35;
+    }
+
+    // Sprung
+    if (!spiel.amBoden) {
+        spiel.sprungV -= SCHWERKRAFT * dt;
+        spiel.sprungY += spiel.sprungV * dt;
+        if (spiel.sprungY <= 0) { spiel.sprungY = 0; spiel.sprungV = 0; spiel.amBoden = true; }
+    }
+    if (spiel.duckt && spiel.zeit > spiel.duckBis && !duckGedrueckt) spiel.duckt = false;
+
+    baueVoraus();
+
+    // Tor erreicht?
+    if (!spiel.tor && (!wdh || !LudiReview.laeuft(wdh))) {
+        const t = spiel.tore.find(t => !t.benutzt && t.m - spiel.strecke <= 3.0);
+        if (t) { t.benutzt = true; if (!torOeffnen()) { ende(); return; } }
+    }
+
+    // Hindernisse
+    if (spiel.unverwundbar <= 0) {
+        for (const h of spiel.hindernisse) {
+            if (h.getroffen) continue;
+            if (trifft(h)) {
+                /* Ein Hindernis kostet ein HERZ und sonst nichts. Hier stand
+                   zuerst zusaetzlich spiel.v * 0.7 - das bestraft doppelt,
+                   und vor allem war es nicht durchgerechnet: Die Wirtschaft
+                   ist darauf gebaut, dass die Strecke am LATEIN haengt und
+                   die Hindernisse nur die Herzen kosten. Ein Tempoabzug
+                   schiebe sie zurueck in die Strecke. */
+                h.getroffen = true;
+                spiel.herzen--;
+                spiel.unverwundbar = UNVERWUNDBAR;
+                if (spiel.herzen <= 0) { ende(); return; }
+                break;
+            }
+        }
+    }
+
+    if (spiel.zeit >= LAUF_DAUER && (!wdh || !LudiReview.laeuft(wdh))) { ende(); return; }
+
+    hudSetzen();
+    zeichne();
+    requestAnimationFrame(schritt);
+}
+
+function hudSetzen() {
+    document.getElementById('herzen').innerText =
+        '❤'.repeat(Math.max(0, spiel.herzen)) + '♡'.repeat(Math.max(0, HERZEN - spiel.herzen));
+    document.getElementById('strecke').innerText = Math.floor(spiel.strecke) + ' m';
+    const rest = Math.max(0, 1 - spiel.zeit / LAUF_DAUER);
+    document.getElementById('uhr').style.width = (rest * 100) + '%';
+    document.getElementById('uhr').style.background = rest < 0.17 ? '#9b2d26' : '#c8a64a';
+    const f = document.getElementById('fenster');
+    if (spiel.tor) f.style.width = Math.max(0, spiel.tor.rest / spiel.tor.dauer * 100) + '%';
+}
+
+// =====================================================================
+// Steuerung
+// =====================================================================
+let duckGedrueckt = false;
+
+function springen() {
+    if (!spiel.laeuft || !spiel.amBoden) return;
+    spiel.amBoden = false;
+    spiel.sprungV = SPRUNG_V0;
+    spiel.duckt = false;
+}
+function duckenAn() {
+    if (!spiel.laeuft) return;
+    duckGedrueckt = true;
+    spiel.duckt = true;
+    spiel.duckBis = spiel.zeit + DUCK_MIN;
+}
+function duckenAus() {
+    duckGedrueckt = false;
+    if (spiel.zeit > spiel.duckBis) spiel.duckt = false;
+}
+
+function steuerungVerdrahten() {
+    const spr = document.getElementById('knopf-sprung');
+    const duc = document.getElementById('knopf-duck');
+    ['pointerdown'].forEach(e => spr.addEventListener(e, ev => { ev.preventDefault(); springen(); }));
+    duc.addEventListener('pointerdown', ev => { ev.preventDefault(); duckenAn(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(e =>
+        duc.addEventListener(e, ev => { ev.preventDefault(); duckenAus(); }));
+
+    /* keys bekommt seinen Wert bei der DEKLARATION, nicht beim Start -
+       sonst wirft jeder Tastendruck auf dem Startbild. Steht so im
+       Projektbuch, von einer Schuelerin gemeldet. */
+    window.addEventListener('keydown', e => {
+        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); springen(); }
+        if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); duckenAn(); }
+    });
+    window.addEventListener('keyup', e => {
+        if (e.key === 'ArrowDown' || e.key === 's') duckenAus();
+    });
+}
+
+// =====================================================================
+// Start, Ende, Wiederholung
+// =====================================================================
+function hinweis(text) { document.getElementById('start-hinweis').innerText = text || ''; }
+
+function starten(gefiltert, stufen) {
+    pool = gefiltert;
+    lektionen = stufen || [];
+    maxLektion = lektionen.length ? Math.max.apply(null, lektionen) : 999;
+
+    const probe = LudiFragen.neu({ pool, maxLektion, antworten: 3 });
+    if (!LudiFragen.naechste(probe)) {
+        hinweis('Diese Auswahl ergibt keine Fragen – bitte mehr Lektionen wählen.');
+        return;
+    }
+    zieher = LudiFragen.neu({ pool, maxLektion, antworten: 3 });
+    wdh = LudiReview.neu();
+    neueTrophaeen = [];
+
+    Object.assign(spiel, {
+        laeuft: true, zeit: 0, strecke: 0, v: V_START,
+        herzen: HERZEN, serie: 0, unverwundbar: 0,
+        sprungY: 0, sprungV: 0, amBoden: true, duckt: false, duckBis: 0,
+        hindernisse: [], tore: [],
+        naechstesHindernis: HIND_ABSTAND_MIN, naechstesTor: 0,
+        tor: null, richtig: 0, gesamt: 0, kulisseX: 0
+    });
+
+    document.getElementById('startbild').classList.add('weg');
+    document.getElementById('endbild').classList.add('weg');
+    frageWeg();
+    document.getElementById('zusatz').innerText = 'Lauf los – die Tore kommen von selbst.';
+    masseSetzen();
+    letzteZeit = performance.now();
+    requestAnimationFrame(schritt);
+}
+
+function wdhFertig() {
+    return LudiReview.offen(wdh) <= 0 && !spiel.tor;
+}
+
+function beendeWiederholung() {
+    LudiReview.beenden(wdh);
+    spiel.laeuft = false;
+    endbildZeigen(true);
+}
+
+function ende() {
+    spiel.laeuft = false;
+    spiel.tor = null;
+    frageWeg();
+
+    /* Die Strecke wird nur aus einem ECHTEN Lauf uebernommen. In der
+       Wiederholung laeuft Issa gar nicht (die Strecke steht still), der
+       Zweig ist heute also unerreichbar - die Sperre steht da, damit das
+       so bleibt. Dieselbe Ueberlegung wie bei Issas Hoehe. */
+    let rekord = null;
+    if (typeof LudiProgress !== 'undefined' && !LudiReview.laeuft(wdh)) {
+        LudiProgress.saveGameResult('issacurrit', spiel.richtig, spiel.gesamt);
+        rekord = LudiProgress.recordBest('issacurrit', 'strecke', Math.floor(spiel.strecke));
+        merkeTrophaeen(rekord.unlock);
+    }
+    endbildZeigen(false, rekord);
+}
+
+function endbildZeigen(nachWdh, rekord) {
+    const offen = LudiReview.anzahl(wdh);
+    document.getElementById('ende-titel').innerText =
+        nachWdh ? 'Wiederholung geschafft'
+                : (spiel.herzen <= 0 ? 'Keine Herzen mehr' : 'Zeit abgelaufen');
+
+    const best = (typeof LudiProgress !== 'undefined')
+        ? LudiProgress.getBest('issacurrit', 'strecke') : 0;
+    document.getElementById('ende-zahlen').innerHTML =
+        '<b>' + Math.floor(spiel.strecke) + ' m</b> weit' +
+        (rekord && rekord.neu
+            ? ' <span style="color:var(--richtig);">— so weit war Issa noch nie!</span>'
+            : best ? ' <span style="color:var(--ink-soft);">(beste: ' + best + ' m)</span>' : '') +
+        '<br>' + spiel.richtig + ' von ' + spiel.gesamt + ' richtig';
+
+    /* Trophaeen werden GESAMMELT und erst hier gezeigt, nicht als
+       Einblendung waehrend des Laufs - in einem Spiel, das von Reaktion
+       lebt, kostet ein Popup mitten im Sprung genau das Herz, das es
+       feiern wollte. Deshalb bindet diese Seite achievementToast.js
+       gar nicht erst ein, wie IssaJump. */
+    const kasten = document.getElementById('trophaeen');
+    kasten.innerHTML = '';
+    const nachId = {};
+    neueTrophaeen.forEach(u => { if (u && u.id) nachId[u.id] = u; });
+    const zeilen = Object.keys(nachId).map(id => {
+        const u = nachId[id];
+        return (u.icon || '🏆') + ' ' + u.title + ' in ' + u.tierName;
+    });
+    if (zeilen.length) {
+        const kopf = document.createElement('div');
+        kopf.style.color = 'var(--pompeji)';
+        kopf.innerText = 'Neu freigeschaltet:';
+        kasten.appendChild(kopf);
+        zeilen.forEach(z => {
+            const d = document.createElement('div');
+            d.innerText = z;
+            kasten.appendChild(d);
+        });
+    }
+
+    const knopf = document.getElementById('knopf-wdh');
+    if (!nachWdh && offen > 0) {
+        knopf.style.display = '';
+        knopf.innerText = LudiReview.knopfText(wdh);
+    } else {
+        knopf.style.display = 'none';
+    }
+    document.getElementById('endbild').classList.remove('weg');
+}
+
+function wiederholungStarten() {
+    const erste = LudiReview.start(wdh);
+    document.getElementById('endbild').classList.add('weg');
+    spiel.laeuft = true;
+    spiel.tor = null;
+    letzteZeit = performance.now();
+    requestAnimationFrame(schritt);
+    if (!torOeffnen(erste)) beendeWiederholung();
+}
+
+// =====================================================================
+// Aufbau
+// =====================================================================
+function lektionsauswahl() {
+    hinweis('');
+    LessonFilter.show(globalVocabularyPool, (gefiltert, stufen) => {
+        starten(gefiltert, stufen);
+    });
+}
+
+/* NICHT auf DOMContentLoaded warten: Dieses Skript steht am Ende des
+   <body>, der Aufbau ist also fertig. Mit dem Ereignis haengt der Start
+   zudem daran, WIE es ausgeloest wird - ein auf `document` abgefeuertes
+   DOMContentLoaded blubbert nicht zum `window` und kam hier nie an. Was
+   man ohne Ereignis haben kann, soll man ohne Ereignis haben. */
+function aufbauen() {
+    bandEl = document.getElementById('band');
+    leinwand = document.getElementById('feld');
+    /* Ohne 2D-Kontext (jsdom, oder ein Browser mit abgeschaltetem Canvas)
+       laeuft das Spiel weiter und zeichnet nur nichts - sonst stuerbe die
+       ganze Seite an einer Zeichenanweisung. Die Tests pruefen die Regeln
+       damit kopflos; im Browser waere eine weisse Seite das Schlimmste. */
+    ctx = leinwand.getContext('2d') || blindeLeinwand();
+    masseSetzen();
+    steuerungVerdrahten();
+    ladeBilder().then(() => { if (!spiel.laeuft) zeichne(); });
+
+    document.getElementById('knopf-start').addEventListener('click', lektionsauswahl);
+    document.getElementById('knopf-nochmal').addEventListener('click', lektionsauswahl);
+    document.getElementById('knopf-wdh').addEventListener('click', wiederholungStarten);
+
+    window.addEventListener('resize', () => { masseSetzen(); if (!spiel.laeuft) zeichne(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => {
+        masseSetzen(); if (!spiel.laeuft) zeichne();
+    }, 120));
+}
+aufbauen();
+
+/* Fuer die Tests: der ganze Zustand und die Konstanten, damit sie am
+   VERHALTEN pruefen koennen statt am Quelltext. */
+window.IssaCurrit = {
+    spiel, starten, schritt, springen, duckenAn, duckenAus, trifft, baueVoraus,
+    kastenHoehe, lektionsauswahl, wiederholungStarten,
+    fensterFuer, antworten, ende, masseSetzen, zeichne, torOeffnen,
+    konstanten: {
+        TREFFER_LAUF, TREFFER_DUCK, TREFFER_BREIT, DURCHFAHRT,
+        MARKISE_H, MARKISE_B, AMPHORE_H, AMPHORE_B,
+        SPRUNG_SCHEITEL, SPRUNG_FLUGZEIT, SCHWERKRAFT, SPRUNG_V0,
+        V_MAX, V_MIN, V_START, BONUS, MALUS, TOR_INTERVALL, ZEITLUPE,
+        LAUF_DAUER, HERZEN, HIND_ABSTAND_MIN, HIND_ABSTAND_MAX, TOR_SCHUTZ,
+        BAND_VERHAELTNIS, F_IM_BAND, ISSA_X, STRECKE_LEITER,
+        FENSTER_MIN, FENSTER_MAX, DENKZEIT, LESETEMPO
+    },
+    zustand: () => ({ F, bandB, bandH }),
+    zieherSetzen: z => { zieher = z; },
+    wdhHolen: () => wdh
+};
+
+})();
+</script>
+</body>
+</html>

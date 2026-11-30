@@ -660,6 +660,117 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
   - **Der Fehlerbanner hat sich bezahlt gemacht** – hier kam der `keys`-Fehler mit
     Zeilennummer herein statt als „bei Issa kommen Fehler". Er steckt seit Oktober 2026
     in `fehlerbanner.js` und läuft auf **allen** Seiten; die eigene Fassung hier ist weg.
+- **IssaCurrit.html** – **Issa currit** (November 2026). Ein Laufspiel von links nach rechts:
+  Issa läuft von selbst, man springt über Amphoren und duckt sich unter Markisen, und vor
+  jedem Tor wird die Zeit langsam – dann hat man ein kurzes Fenster für die Antwort.
+  **Richtig macht schneller, falsch macht langsamer; die Herzen kosten nur die Hindernisse.**
+  Gewertet wird die **Strecke**, der Lauf dauert 90 Sekunden. Nutzt `fragen.js`, fragt also
+  Bedeutung, Nomenform, Verbform und Stammform im Wechsel. Bilder in `assets/issacurrit/`.
+  - **DAS SPIELBAND FÜLLT DEN SCHIRM NICHT, und daran hängt das ganze Spiel.**
+    Es hat ein **festes Seitenverhältnis von 3,2 : 1**, Issas Rahmen ist 30 % der Bandhöhe,
+    sie steht bei 22 % der Breite. Daraus folgt ein **Anlauf von 8,3 Issa-Breiten – auf
+    jedem Gerät gleich**, und darunter bleibt Platz für die Frage.
+    **Warum:** Füllte das Band den Schirm, hätte das **iPad im Hochformat nur 3,4
+    Issa-Breiten** Anlauf (gemessen, `probe-tempo.js`). vmax fiele auf 4,3 m/s, der
+    Geschwindigkeitsbereich wäre zu schmal, und die **Trennschärfe bräche vollständig
+    zusammen** – die Strecke sagte dann nichts mehr über das Latein. Das häufigste
+    Schulgerät hätte das Spiel zerstört.
+  - **DER TREFFERKASTEN IST FEST JE ZUSTAND, nicht die Sprite-Box.** Die Laufhöhe schwankt
+    über den Bildzyklus um **14 Punkte** (209 bis 243 px) – hinge der Kasten am Bild,
+    gelänge derselbe Sprung auf `lauf1` und scheiterte auf `lauf4`. Das ist die
+    IssaJump-Lehre („ein Sprung trägt genau EINE Reihe") in neuem Gewand.
+  - **GEMESSEN WIRD DER KOPF, NICHT DER SCHEITEL** – und das dreht die erste Messung um.
+    Die Bounding Box sagte „Ducken spart nur 9 %", weil beim Ducken die **Rute** der
+    höchste Punkt ist. Am Kopf gemessen sind es 23 Punkte:
+
+    | | Kopf | Rute |
+    |---|---|---|
+    | laufend (niedrigstes Bild) | **0,874** | – |
+    | geduckt | **0,644** | 0,747 |
+
+    Die Markisen-Durchfahrt liegt bei **0,759**, also **11,5 Punkte** von jedem Kasten
+    entfernt. Die geduckte Rute liegt mit 0,747 **darunter** – sie streift nicht einmal.
+    Ein Fellschweif an einer Markise wäre ohnehin kein Sturz.
+  - **DIE STRECKE MUSS LATEIN MESSEN, NICHT REFLEXE.** Gemessen (`probe-lauf.js`): Bei
+    **8 % Hindernistreffern je Sekunde** enden 57–81 % der Läufe an den Herzen, und dann
+    steht ein starker Schüler (p10 = 190 m) schlechter da als ein schwacher im Median
+    (292 m). Bei **1 %/s** sind es 1–2 %. Der Lauf soll an der **Uhr** enden.
+  - **DAS TEMPO KOMMT AUS DER SICHTWEITE**, nicht aus dem Gefühl: 8,3 F Anlauf bei 0,8 s
+    Reaktionszeit ergeben **vmax = 10,4 m/s**; vmin 2,4, Start 3,6, Bonus +0,32 (mit
+    Strähne bis ×2), Malus −0,64. Gemessene Strecken bei Trefferquoten von 40/60/80/95 %:
+    **231 / 296 / 381 / 462 m**.
+  - **DIE NACHBARBÄNDER ÜBERLAPPEN, und das ist die Grenze der Bauart.** Median(80 %) =
+    351 m gegen p90(60 %) = 352 m. **Zwei Bänder auseinander trennen sauber**
+    (Median 95 % = 404 > p90 60 % = 352; Median 80 % = 351 > p90 40 % = 286). Weiter
+    aufspreizen ginge nur über eine größere Geschwindigkeitsspanne, und die verbietet die
+    Reaktionszeit. **Das steht hier als gemessene Grenze, nicht als Einstellfehler** – an
+    einer verrauschten Schwelle zu drehen, bis sie kippt, wäre Selbstbetrug.
+  - **Das Antwortfenster wird GERECHNET, nicht gesetzt**, wie Bombas Kartenuhr:
+    `1,8 s Denkzeit + Wörter/3`, gedeckelt auf 3,0 bis 5,5 s. Gemessen über 6000 echte
+    Fragen (`probe-fenster.js`): 3,5 s für eine Stammform, 3,8 für Bedeutung und
+    Nomenform, **4,8 für eine Verbform** – deren Labels sind im Median 28 Zeichen lang.
+    **Abgelaufen zählt wie falsch** (dieselbe Regel wie in Bomba: ohne sie lohnte sich
+    Trödeln).
+  - **DER FEHLER, DEN ERST DER BROWSER GEFUNDEN HAT: ES GAB GAR KEINE HINDERNISSE.**
+    Der Torabstand stand zuerst in **Metern** (13,6 m), der Schutzbereich um ein Tor bei
+    ±9 m – **die Schutzbereiche überlappten lückenlos, es konnte nie eines gesetzt
+    werden.** Die Herzen wären toter Code gewesen, wie `loseLife()` in IssaJump.
+    - **Die Ursache liegt tiefer als die Zahl:** Bei festem Meterabstand kommen die Tore
+      mit steigendem Tempo immer schneller – bei vmax blieben **1,3 Sekunden** Lauf
+      zwischen zwei Toren. Der Abstand steht deshalb jetzt in **Sekunden Laufzeit**
+      (5 s), und die Torstelle wird aus dem aktuellen Tempo gerechnet.
+    - **Meine Wirtschaftssimulation hat das nicht gesehen, und sie hätte es können.** Sie
+      maß Strecke und Trennschärfe und fragte nie, **ob überhaupt Platz zum Laufen ist**.
+      Dieselbe Lehre wie beim durchlässigen Boden: „führt es irgendwohin?" hat keiner
+      gefragt. Nachher (`probe-platz.js`): **11,8 Fragen, 61 s Laufzeit, 25 Hindernisse**
+      je Lauf, 2 % enden an den Herzen.
+    - `setzeTor()` räumt beim Setzen Hindernisse im Schutzbereich weg – sie wurden gesetzt,
+      als es dieses Tor noch nicht gab. Ohne das gälte die Regel nur für bekannte Tore.
+  - **EIN HINDERNIS KOSTET EIN HERZ UND SONST NICHTS.** Hier stand zuerst zusätzlich
+    `v * 0,7`. Doppelt bestraft – und vor allem nicht durchgerechnet: Die Wirtschaft ist
+    darauf gebaut, dass die Strecke am Latein hängt. Ein Tempoabzug schöbe das Ausweichen
+    zurück hinein.
+  - **`LudiReview.start()` LIEFERT DEN ERSTEN GEGENSTAND SELBST**, und `naechste()` zählt
+    den Zeiger **vorher** hoch. Wer gleich `naechste()` ruft, überspringt die erste
+    Wiederholungsfrage – bei einer Ein-Wort-Liste endet die Runde sofort und ohne eine
+    einzige Frage. Gefunden von `test-wiederholung.js`, nicht beim Lesen. **Wer das nächste
+    Spiel mit Wiederholungsrunde baut, liest diesen Absatz.**
+  - Weitere Entscheidungen, jede mit Grund: **Trophäen erst am Rundenende** (ein Popup
+    mitten im Sprung kostet genau das Herz, das es feiern wollte – deshalb bindet die
+    Seite `achievementToast.js` gar nicht ein, wie IssaJump); **Steuerknöpfe und Antworten
+    stehen gleichzeitig da** und tauschen nicht die Plätze; **kein Hindernis im
+    Torschutz**, weil während des Fensters geantwortet und nicht ausgewichen wird; und
+    ein **Ersatz-Zeichenkontext**, falls `getContext('2d')` null liefert – eine weiße
+    Seite wäre das Schlimmste, und die Tests prüfen die Regeln damit kopflos.
+  - **Im Browser gesehen, nicht gerechnet:** Issa ist ein **weißer Hund auf weißen
+    Hauswänden**. Die Kulisse liegt deshalb unter einem hellen Dunstschleier
+    (Luftperspektive) und die Straße ist dunkler als sie; dazu ein Schatten, der mit der
+    Sprunghöhe schrumpft. Ohne das steht sie unsichtbar vor der Wand.
+  - **Trophäe *Weitläuferin* 🏃**, sechs Stufen (120/180/240/300/350/400 → jetzt
+    150/220/290/360/420/480). **Sechs, nicht sieben**: Der Lauf ist zeitlich begrenzt und
+    vmax gedeckelt, weiter als rund 480 m kommt niemand. Steht in `FIXED_ACHIEVEMENTS`
+    **und** `BEST_ACHIEVEMENTS` – ohne den zweiten Eintrag findet `recordBest` sie nie
+    (die Scrīnium-Falle).
+  - `test-issacurrit.js` prüft zwölf Dinge am Verhalten, `gegenprobe-issacurrit.js` baut
+    **elf** Schäden ein und findet alle. Zwei davon sind die beiden echten Fehler oben.
+    - **Der Test braucht einen STEUERMANN.** Ohne ihn endet der Lauf nach elf Sekunden an
+      den Herzen, und jede Probe über einen ganzen Lauf misst nur den Anfang – dieselbe
+      Lehre wie bei `test-issa-lauf.js`. Mit ihm: 46 Hindernisse, 0 Treffer, 90 s.
+    - **Die Gegenprobe hat zwei echte Testlücken gefunden**, und die erste ist lehrreich:
+      Ein Schaden, der den Trefferkasten ans Bild hängt, war **nicht zu finden** – es gibt
+      im Spiel nur EINE Durchfahrtshöhe, eine laufende Issa trifft die Markise bei 0,87
+      wie bei 1,00. Die Probe prüft deshalb jetzt die **Invariante selbst**
+      (`kastenHoehe()` ist bildunabhängig) statt auf eine Wirkung zu hoffen, die heute
+      nicht trägt. Die zweite: Der Tempoabzug war unsichtbar, weil die Probe hinter acht
+      falschen Antworten stand und `v` dort schon auf `V_MIN` lag.
+  - **Dabei gefunden: `test-wiederholung.js` führte seine Liste von Hand OHNE
+    Vollständigkeitsprobe** – genau der Fehler, den `test-start.js` mit Memoria schon
+    hatte. Er prüft jetzt, dass jede Seite, die `review.js` einbindet, in der Liste steht.
+    Die Probe fand sofort eine zweite, vorbestehende Lücke: **Scrīnium** stand auch nie
+    drin. Es hat bewusst gar keinen Vokabelkasten (es gewichtet das Phänomen, nicht das
+    Lemma), die Regel dieses Tests ist dort also gegenstandslos, und `test-scrinium.js`
+    prüft das Schweigen am Verhalten – deshalb steht es als **begründete Ausnahme** da,
+    nicht als Eintrag.
 - **Kastell.html** – Formen-Kastell: Substantiv- UND Verbformen, nutzt die komplette VerbEngine
   (Aktiv/Passiv, Imperativ, Infinitive, PPA, Konjunktiv, Gerundium/Gerundivum), gewichtet nach
   Häufigkeit. Bild-Assets in `assets/kastell/`.

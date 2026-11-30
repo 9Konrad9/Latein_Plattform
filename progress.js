@@ -490,6 +490,16 @@ const LudiProgress = (() => {
            sonst wieder. */
         { id: 'hoehe', icon: '☁️', title: 'Himmelsstürmerin', unit: 'Meter mit Issa erklettert', thresholds: [150, 350, 700, 1200, 2000, 3000, 4000], bereich: 'bestleistung' },
 
+        /* Issa currit. SECHS Stufen, nicht sieben: Der Lauf dauert 90 Sekunden
+           und die Geschwindigkeit ist nach oben gedeckelt (vmax kommt aus der
+           Sichtweite, nicht aus dem Gefühl) - weiter als rund 420 m kommt
+           niemand. Die Schwellen sind aus der Wirtschaftssimulation
+           abgeleitet (latein-tests/probe-platz.js): Bei Trefferquoten von
+           40 / 60 / 80 / 95 % liegen die Strecken im Median bei
+           231 / 296 / 381 / 462 m. Die unterste Stufe soll jede erreichen,
+           die oberste über dem Median der stärksten Simulation liegen. */
+        { id: 'strecke', icon: '🏃', title: 'Weitläuferin', unit: 'Meter mit Issa gelaufen', thresholds: [150, 220, 290, 360, 420, 480], bereich: 'bestleistung' },
+
         /* Scrīnium. Die Schwellen sind aus der Taktsimulation abgeleitet
            (latein-tests/probe-takt.js), nicht geschätzt: Gegen fünf Tempi von
            1,5 bis 6,5 Sekunden je Rolle kommen 56 / 47 / 40 / 27 / 18 Rollen
@@ -708,7 +718,7 @@ const LudiProgress = (() => {
     const SPIEL_GRUPPEN = [
         ['circus'], ['principia'], ['issajump'], ['kastell'], ['scrinium'], ['villa'],
         ['personalpronomen', 'possessiv', 'demonstrativpronomen', 'relativpronomen'],
-        ['viaromana'], ['pendel'], ['arcus'], ['quiz'], ['duell']
+        ['viaromana'], ['pendel'], ['arcus'], ['quiz'], ['duell'], ['issacurrit']
     ];
 
     /* Bestleistungen, die zusätzlich eine Trophäe tragen. Die Tabelle sagt,
@@ -716,6 +726,7 @@ const LudiProgress = (() => {
        dieselbe Quelle lesen und nicht auseinanderlaufen. */
     const BEST_ACHIEVEMENTS = [
         { achievement: 'hoehe', gameId: 'issajump', best: 'hoehe' },
+        { achievement: 'strecke', gameId: 'issacurrit', best: 'strecke' },
         { achievement: 'rollen', gameId: 'scrinium', best: 'rollen' },
         { achievement: 'rollen-numerus', gameId: 'scrinium', best: 'rollen-numerus' },
         { achievement: 'doppelformen', gameId: 'scrinium', best: 'doppelformen' }
