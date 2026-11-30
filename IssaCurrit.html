@@ -321,8 +321,7 @@ const spiel = {
     hindernisse: [], tore: [],
     naechstesHindernis: 0, naechstesTor: 0,
     tor: null,                     // { frage, bis, dauer }
-    richtig: 0, gesamt: 0,
-    kulisseX: 0
+    richtig: 0, gesamt: 0
 };
 
 // =====================================================================
@@ -384,6 +383,49 @@ function blindeLeinwand() {
    Streifen Strasse. Es bleibt nur ein schmaler Gehweg. */
 function bodenY() { return bandH * 0.89; }
 
+/* ---------------------------------------------------------------------
+   DER SCHATTEN AUF DER WAND ist das, was einen Gegenstand an eine Flaeche
+   bindet. Ein Bodenschatten allein sagt nur "steht irgendwo"; erst der
+   Wandschatten sagt "steht DAVOR". Genau das hat gefehlt, als die Staende
+   noch frei vor den Haeusern zu schweben schienen.
+
+   Gebaut wird er als Silhouette des Bildes: einmal je Bild gezeichnet,
+   dann mit 'source-in' eingefaerbt - das faerbt nur, wo das Bild deckt.
+   Gecacht, weil es sonst 60-mal je Sekunde eine neue Leinwand waere.
+   Ohne 2D-Kontext (jsdom) gibt es null zurueck, und der Aufrufer laesst
+   den Schatten einfach weg. */
+const schattenCache = {};
+function silhouette(bild, schluessel) {
+    if (schattenCache[schluessel] !== undefined) return schattenCache[schluessel];
+    if (!bild || !bild.width) return null;
+    let fertig = null;
+    try {
+        const c = document.createElement('canvas');
+        c.width = bild.width; c.height = bild.height;
+        const g = c.getContext('2d');
+        if (g) {
+            g.drawImage(bild, 0, 0);
+            g.globalCompositeOperation = 'source-in';
+            g.fillStyle = '#2b2118';
+            g.fillRect(0, 0, c.width, c.height);
+            fertig = c;
+        }
+    } catch (e) { fertig = null; }
+    schattenCache[schluessel] = fertig;
+    return fertig;
+}
+
+/* Licht von vorn links, also faellt der Schatten nach rechts und leicht
+   nach unten auf die Wand. */
+function wandschatten(bild, schluessel, x, y, breite, hoehe, staerke) {
+    const sil = silhouette(bild, schluessel);
+    if (!sil) return;
+    ctx.save();
+    ctx.globalAlpha = staerke;
+    ctx.drawImage(sil, x + F * 0.09, y + F * 0.03, breite, hoehe);
+    ctx.restore();
+}
+
 function zeichne() {
     const breiteCSS = bandB;
     ctx.clearRect(0, 0, breiteCSS, bandH);
@@ -409,32 +451,47 @@ function zeichne() {
        Sichtbar machen sie zwei andere Dinge, und die bleiben: ihre eigene
        dunkle Kontur (rgb(48,16,16)) und der Schatten auf dem Boden. Dazu
        der Dunkelverlauf am Wandfuss weiter unten - der ist gemessen. */
+    /* KEINE PARALLAXE. Die Wand liegt in Issas Ebene, also bewegt sie sich
+       GENAU wie sie - hier stand ein eigener Zaehler mit 35 %, und damit
+       schob sich die Wand gegen die Staende, die davor stehen sollen.
+       Die Stelle kommt deshalb aus derselben Quelle wie alles andere, aus
+       `strecke`: Zwei Zaehler fuer dieselbe Bewegung laufen auseinander. */
     const k = bilder[BILDER.kulisse];
     if (k && k.width) {
         const kh = bandH * 0.84, kb = kh * k.width / k.height;
-        let x = -(spiel.kulisseX % kb);
+        let x = -((spiel.strecke * F) % kb);
         while (x < breiteCSS) { ctx.drawImage(k, x, bodenY() - kh, kb, kh); x += kb; }
     }
 
     /* Dunkelverlauf am Fuss der Wand - kein Anstrich, sondern der Schatten,
        den jede Hauswand auf ihren eigenen Sockel wirft. Er gibt Issa einen
        dunkleren Grund genau dort, wo sie laeuft.
-       GEMESSEN AM GERENDERTEN BILD, im schlimmsten Fall: ihr hellstes Fell
-       rgb(255,254,242) gegen den HELLSTEN Punkt der Wand auf der jeweiligen
-       Hoehe - also gegen den Putz, nicht gegen eine Ladentuer.
-           Bauch   5,33     Koerpermitte 4,04     Ruecken 3,10
+       GEMESSEN AM GERENDERTEN BILD, ueber den GANZEN Kachelzyklus (37
+       Scrollstellungen) und im schlimmsten Fall je Hoehe: ihr hellstes Fell
+       rgb(255,254,242) gegen den HELLSTEN Punkt der Wand auf dieser Hoehe.
+           Bauch 5,57   Koerpermitte 4,38   Ruecken 3,47   Kopf 3,12
        Oberhalb des Verlaufs waeren es 1,07. Damit liegt sie ueberall ueber
        den 3,0, die fuer Nicht-Text gelten.
-       Zweimal habe ich hier falsch gemessen, und beide Fallen sind leicht
-       wieder aufzustellen: einmal eine LEERE Leinwand gelesen (masseSetzen
-       setzt leinwand.width und loescht sie dabei - erst nach dem naechsten
-       Bild messen), einmal die Probe auf eine dunkle TUER gesetzt und den
-       Wert fuer die Wand gehalten. */
-    const fuss = ctx.createLinearGradient(0, bodenY(), 0, bodenY() - F * 1.9);
+
+       DREI MESSFALLEN, alle drei hier zugeschlagen - sie stehen hier, weil
+       sie leicht wieder aufzustellen sind:
+       1. Eine LEERE Leinwand gelesen. masseSetzen() setzt leinwand.width
+          und loescht sie dabei; es kamen lauter Kontraste von exakt 1,00
+          heraus. Erst nach dem naechsten Bild messen.
+       2. Die Probe lag auf einer dunklen LADENTUER, und ich hielt den Wert
+          fuer die Wand. Gegen den hellen Putz ist es deutlich schlechter.
+       3. Das Fell aus einem KASTEN um Issa herum als Maximum gelesen - der
+          Kasten trifft Stellen, an denen sie gar nicht ist, und dort stand
+          die hellere Wand ueber ihr. Das Fell ist eine Konstante aus dem
+          Sprite; nur die Wand wechselt.
+       Gemeinsam ist allen dreien: Eine EINZELNE Probe auf einem gezeichneten,
+       SCROLLENDEN Hintergrund sagt nichts. Es braucht den schlimmsten Fall
+       ueber den Zyklus. */
+    const fuss = ctx.createLinearGradient(0, bodenY(), 0, bodenY() - F * 2.3);
     fuss.addColorStop(0, 'rgba(74, 58, 42, 0.86)');
     fuss.addColorStop(1, 'rgba(74, 58, 42, 0)');
     ctx.fillStyle = fuss;
-    ctx.fillRect(0, bodenY() - F * 1.9, breiteCSS, F * 1.9);
+    ctx.fillRect(0, bodenY() - F * 2.3, breiteCSS, F * 2.3);
 
     // Gehweg - dunkler als die Wand, damit Issa eine Standkante hat
     ctx.fillStyle = '#6d5a42';
@@ -488,6 +545,7 @@ function zeichne() {
             const bi = bilder[BILDER.amphoren];
             const hh = F * AMPHORE_H, bb = F * AMPHORE_B;
             standSchatten(x, bb * 0.9);
+            wandschatten(bi, 'amphoren', x - bb / 2, bodenY() - hh, bb, hh, 0.26);
             if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - hh, bb, hh);
         } else {
             const bi = bilder[BILDER.markise];
@@ -497,6 +555,7 @@ function zeichne() {
                Die Pfosten stehen auf dem Gehweg, das Dach reicht ueber
                Issas Kopf hinweg. */
             standSchatten(x, bb * 0.85);
+            wandschatten(bi, 'markise', x - bb / 2, bodenY() - F * MARKISE_H, bb, hh, 0.26);
             if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - F * MARKISE_H, bb, hh);
         }
     });
@@ -519,9 +578,19 @@ function zeichne() {
         ctx.restore();
 
         const hh = F, bb = F * bild.width / bild.height;
+        const oben = bodenY() - hh - spiel.sprungY * F;
+        /* Auch sie wirft einen Schatten an die Wand - sie laeuft ja direkt
+           daran entlang. Schwaecher als bei den Staenden: Sie ist weiter
+           von der Wand weg, und ein zu harter Schatten machte aus dem
+           Lauf ein Scherenschnitt-Theater. */
         const blink = spiel.unverwundbar > 0 && Math.floor(spiel.unverwundbar * 12) % 2 === 0;
+        if (!blink) {
+            const name = spiel.duckt ? 'ducken'
+                : 'lauf' + (Math.floor(spiel.zeit / LAUF_BILD_DAUER) % BILDER.lauf.length);
+            wandschatten(bild, name, issaX - bb * 0.5, oben, bb, hh, 0.18);
+        }
         if (blink) ctx.globalAlpha = 0.45;
-        ctx.drawImage(bild, issaX - bb * 0.5, bodenY() - hh - spiel.sprungY * F, bb, hh);
+        ctx.drawImage(bild, issaX - bb * 0.5, oben, bb, hh);
         ctx.globalAlpha = 1;
     }
 }
@@ -698,7 +767,6 @@ function schritt(jetzt) {
 
     if (!wdh || !LudiReview.laeuft(wdh)) {
         spiel.strecke += spiel.v * dt;
-        spiel.kulisseX += spiel.v * dt * F * 0.35;
     }
 
     // Sprung
@@ -822,7 +890,7 @@ function starten(gefiltert, stufen) {
         sprungY: 0, sprungV: 0, amBoden: true, duckt: false, duckBis: 0,
         hindernisse: [], tore: [],
         naechstesHindernis: HIND_ABSTAND_MIN, naechstesTor: 0,
-        tor: null, richtig: 0, gesamt: 0, kulisseX: 0
+        tor: null, richtig: 0, gesamt: 0
     });
 
     document.getElementById('startbild').classList.add('weg');

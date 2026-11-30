@@ -755,17 +755,42 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
       (rgb(48,16,16)) und der Bodenschatten.
     - Jetzt sorgt ein **Dunkelverlauf am Wandfuß** für den Grund – kein Anstrich, sondern
       der Schatten, den eine Hauswand auf ihren eigenen Sockel wirft. Am **gerenderten
-      Bild** gemessen, hellstes Fell gegen den **hellsten** Punkt der Wand (also gegen den
-      Putz, nicht gegen eine dunkle Ladentür): **Bauch 5,33 · Körpermitte 4,04 ·
-      Rücken 3,10**. Überall über den 3,0 für Nicht-Text.
-    - **Zwei Messfallen, beide hier zugeschlagen:** Einmal habe ich eine **leere Leinwand**
-      gelesen – `masseSetzen()` setzt `leinwand.width` und löscht sie dabei, es kamen
-      lauter Kontraste von exakt 1,00 heraus. Und einmal lag die Probe auf einer **dunklen
-      Ladentür**, und ich hielt den Wert für die Wand; der echte Kontrast gegen den Putz
-      ist deutlich schlechter. **Eine Farbprobe auf einem gezeichneten Hintergrund braucht
-      den schlimmsten Fall, nicht einen Punkt.**
+      Bild** gemessen, über den **ganzen Kachelzyklus** (37 Scrollstellungen) und je Höhe
+      im schlimmsten Fall, hellstes Fell gegen den hellsten Punkt der Wand:
+      **Bauch 5,57 · Körpermitte 4,38 · Rücken 3,47 · Kopf 3,12**. Überall über den 3,0
+      für Nicht-Text; ohne den Verlauf wären es 1,07.
+    - **DREI MESSFALLEN, alle drei hier zugeschlagen** – und sie sind der eigentliche
+      Eintrag, denn jede hat mir eine *plausible, falsche* Zahl geliefert:
+      1. Eine **leere Leinwand** gelesen. `masseSetzen()` setzt `leinwand.width` und
+         löscht sie dabei; heraus kamen Kontraste von exakt 1,00.
+      2. Die Probe lag auf einer **dunklen Ladentür**, und ich hielt den Wert für die
+         Wand – gegen den hellen Putz ist es deutlich schlechter.
+      3. Das Fell als **Maximum über einen Kasten** um Issa herum gelesen. Der Kasten
+         trifft Stellen, an denen sie gar nicht ist, und dort stand die hellere Wand über
+         ihr; als „Fell" kam rgb(199,189,173) heraus und damit ein Kontrast von 1,67, den
+         es nicht gibt.
+      **Gemeinsam ist allen dreien:** Eine einzelne Probe auf einem gezeichneten,
+      **scrollenden** Hintergrund sagt nichts. Es braucht den schlimmsten Fall über den
+      Zyklus, und die Vordergrundfarbe nimmt man aus dem **Sprite**, nicht aus dem
+      zusammengesetzten Bild.
+    - **KEINE PARALLAXE** (gewünscht: „wenn der Hintergrund in derselben Geschwindigkeit
+      mitläuft"). Die Wand liegt in Issas Ebene, also bewegt sie sich genau wie sie. Hier
+      stand ein eigener Zähler `kulisseX` mit 35 % – und damit schob sich die Wand gegen
+      die Stände, die davor stehen sollen. Die Stelle kommt jetzt aus derselben Quelle wie
+      alles andere, aus `strecke`: **Zwei Zähler für dieselbe Bewegung laufen
+      auseinander.** Preis: Die Kachel wiederholt sich sichtbar schneller (alle 715 px bei
+      1024 px Bandbreite). Das ist der Preis für die Tiefenwirkung und bewusst bezahlt.
+    - **DER SCHATTEN AUF DER WAND ist das, was einen Gegenstand an eine Fläche bindet**
+      (gewünscht: „wirklich wie an der Häuserwand selbst stehen"). Ein Bodenschatten
+      allein sagt nur „steht irgendwo"; erst der Wandschatten sagt „steht davor". Gebaut
+      als Silhouette des Bildes – einmal je Bild gezeichnet, dann mit
+      `globalCompositeOperation = 'source-in'` eingefärbt, **gecacht**, weil es sonst
+      60-mal je Sekunde eine neue Leinwand wäre. Ohne 2D-Kontext (jsdom) liefert sie
+      `null`, und der Aufrufer lässt den Schatten weg.
+      Issa bekommt ihn auch, aber **schwächer** (0,18 gegen 0,26): Sie ist weiter von der
+      Wand weg, und ein zu harter Schatten machte aus dem Lauf ein Scherenschnitt-Theater.
     - Dazu ein **Bodenschatten** unter Issa und unter jedem Stand, der mit der Sprunghöhe
-      schrumpft. Ohne ihn kleben sie an der Wand, statt davor zu stehen.
+      schrumpft.
   - **Trophäe *Weitläuferin* 🏃**, sechs Stufen (120/180/240/300/350/400 → jetzt
     150/220/290/360/420/480). **Sechs, nicht sieben**: Der Lauf ist zeitlich begrenzt und
     vmax gedeckelt, weiter als rund 480 m kommt niemand. Steht in `FIXED_ACHIEVEMENTS`
