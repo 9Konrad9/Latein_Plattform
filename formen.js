@@ -69,6 +69,40 @@ const LudiFormen = (() => {
         return ohneLaengen(a) === ohneLaengen(b);
     }
 
+    /* ---------- WELCHE TROPHÄEN-KATEGORIE GEHÖRT ZU EINER FORM? ----------
+       (November 2026) Diese Kette stand bisher nur in `Kastell.html` - 18
+       Zeilen, die ein zweites Formenspiel hätte abschreiben müssen. Genau
+       der Fall, für den es dieses Modul gibt: Was eine Form IST, gehört in
+       den Katalog, nicht in das Spiel, das sie gerade zeigt.
+
+       Die Namen müssen zu `CATEGORY_META` in `progress.js` passen - eine
+       Kategorie, die dort fehlt, erscheint auf der Trophäenseite ohne Symbol
+       und ohne Erklärung. Deshalb steht hier NICHTS Erfundenes: jeder
+       Rückgabewert kommt in CATEGORY_META vor. */
+    function kategorieFuerLabel(l, art) {
+        if (!l) return null;
+        if (art === 'nomen') return l.split(' ')[0];          // "Ablativ Plural" -> "Ablativ"
+        if (l.includes('(Imperativ)')) return 'Imperativ';
+        if (l.startsWith('Infinitiv')) return 'Infinitiv';
+        if (l.startsWith('PPA')) return 'PPA';
+        if (l.startsWith('Gerundium') || l.startsWith('Gerundivum')) return 'Gerundium';
+        if (l.startsWith('Konjunktiv')) return 'Konjunktiv';
+        if (l.includes(', Passiv')) return 'Passiv';
+        const teile = l.split(', ');
+        return teile.length > 1 ? teile[1].replace('Futur I', 'FuturI') : 'Präsens';
+    }
+
+    /* Bequemlichkeit für Aufrufer, die einen ganzen Slot in der Hand haben. */
+    function kategorieFuerSlot(slot) {
+        return slot ? kategorieFuerLabel(slot.label, slot.merkmale && slot.merkmale.art) : null;
+    }
+
+    /* Die Wortart als Kategorie - für Fragen nach der BEDEUTUNG, wo es keine
+       Form gibt, die etwas hergäbe. Wortarten ohne eigene Kategorie
+       (Adverb, Konjunktion, Präposition, Pronomen) liefern null; dann wird
+       eben nichts gezählt, statt eine Kategorie zu erfinden. */
+    const KATEGORIE_WORTART = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' };
+
     const KASUS_LABELS = { Nom: 'Nominativ', Gen: 'Genitiv', Dat: 'Dativ', Akk: 'Akkusativ', Abl: 'Ablativ' };
     const KASUS_KEYS = ['Nom', 'Gen', 'Dat', 'Akk', 'Abl'];
     const KASUS_FELD = { Nom: 'nom', Gen: 'gen', Dat: 'dat', Akk: 'akk', Abl: 'abl' };
@@ -308,6 +342,7 @@ const LudiFormen = (() => {
     return {
         nomenSlots, verbSlots, istPassivform, kannPersoenlichesPassiv, hatPassivFormen,
         ohneLaengen, gleicheSchreibung,
+        kategorieFuerLabel, kategorieFuerSlot, KATEGORIE_WORTART,
         PERSONEN, KASUS_LABELS, KASUS_KEYS, GEWICHT
     };
 })();

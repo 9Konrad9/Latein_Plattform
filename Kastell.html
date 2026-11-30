@@ -717,26 +717,12 @@
             // Kasus-Namen sind im Deutschen maskulin ("der Nominativ"), Person ist feminin ("die 1. Person")
             const article = gameMode === 'noun' ? 'der' : 'die';
 
-            // Achievement-Kategorie aus dem Label ableiten.
-            let category;
-            if (gameMode === 'noun') {
-                category = currentCorrectAnswer.split(' ')[0]; // "Nominativ", "Genitiv", ...
-            } else if (currentCorrectAnswer.includes('(Imperativ)')) {
-                category = 'Imperativ';
-            } else if (currentCorrectAnswer.startsWith('Infinitiv')) {
-                category = 'Infinitiv';
-            } else if (currentCorrectAnswer.startsWith('PPA')) {
-                category = 'PPA';
-            } else if (currentCorrectAnswer.startsWith('Gerundium') || currentCorrectAnswer.startsWith('Gerundivum')) {
-                category = 'Gerundium';
-            } else if (currentCorrectAnswer.startsWith('Konjunktiv')) {
-                category = 'Konjunktiv';
-            } else if (currentCorrectAnswer.includes(', Passiv')) {
-                category = 'Passiv';
-            } else {
-                const parts = currentCorrectAnswer.split(', ');
-                category = parts.length > 1 ? parts[1].replace('Futur I', 'FuturI') : 'Präsens';
-            }
+            /* Achievement-Kategorie aus dem Label ableiten. Die Kette stand
+               bis November 2026 HIER, achtzehn Zeilen lang - und `fragen.js`
+               hätte sie abschreiben müssen. Jetzt steht sie in `formen.js`,
+               wo ohnehin alles liegt, was eine Form IST. */
+            const category = LudiFormen.kategorieFuerLabel(
+                currentCorrectAnswer, gameMode === 'noun' ? 'nomen' : 'verb');
             // Der Zaehler laeuft in der Wiederholung weiter - Absicht, kein Vergessen:
             // Trophaeen zaehlen Fleiss, der Vokabelkasten steuert die Auswahl.
             const unlock = LudiProgress.recordCategoryAttempt(category, isCorrect);
