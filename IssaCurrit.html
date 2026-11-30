@@ -46,6 +46,17 @@
     }
     #feld { display: block; width: 100%; height: 100%; }
 
+    /* DIE LEISTE BRAUCHT EINEN EIGENEN GRUND.
+       Sie stand als creme Schrift mit Schattenwurf direkt auf dem Band -
+       und seit die Gasse dort hellen Putz zeigt, war sie kaum zu lesen.
+       pruefe-theme.js hat genau das gemeldet (Kontrast 1,15); gefunden hat
+       es die Pruefung, nicht das Auge, weil die Zahl klein ist und man
+       waehrend des Laufens ohnehin nach vorn schaut.
+       Der Verlauf ist dunkel oben und laeuft nach unten aus - ein Balken
+       mit harter Kante saehe aus wie eine abgeschnittene Kulisse. Ueber
+       der ZEILE ist er deckend (bis 62 %), erst darunter laeuft er aus:
+       Mit einem Verlauf ueber die ganze Hoehe sass die Schrift auf 36 %
+       Deckung und kam nur auf 2,2. */
     #hud {
         position: absolute; left: 0; right: 0; top: 0;
         display: flex; align-items: center; gap: 12px;
@@ -53,6 +64,13 @@
         font-size: clamp(13px, 2.6vw, 19px); color: #f6e8cb;
         text-shadow: 0 1px 3px rgba(0,0,0,0.85);
         pointer-events: none;
+        background: linear-gradient(rgba(36,26,16,0.82) 0%, rgba(36,26,16,0.82) 62%,
+                                    rgba(36,26,16,0) 100%);
+        /* kontrast-ok: 8,58 - #f6e8cb auf rgba(36,26,16,0.82) ueber dem
+           hellsten Putz der Kulisse rgb(240,224,208); ueber dunkleren
+           Stellen der Gasse bis 11,97. Die Pruefung kann das nicht selbst
+           sehen: In einem linear-gradient steht keine Hex-Farbe, die sie
+           aufloesen koennte, also haelt sie den Grund fuer die helle Wand. */
     }
     #herzen { letter-spacing: 2px; }
     #strecke { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -60,7 +78,13 @@
         flex: 1; height: 7px; border-radius: 4px;
         background: rgba(0,0,0,0.45); overflow: hidden;
     }
+    /* Die Farbe der Restzeit steht in CSS, nicht als JS-Zuweisung: Eine
+       Flaeche, die per style.background gesetzt wird, kann pruefe-theme.js
+       keiner Schrift zuordnen und meldet sie als Kontrastproblem - hier zu
+       Unrecht, denn auf dem Balken steht nichts.
+       kontrast-ok: Fortschrittsbalken, traegt keine Schrift. */
     #uhr { height: 100%; width: 100%; background: #c8a64a; }
+    #uhr.knapp { background: #9b2d26; }
 
     /* ---------------------------------------------------------------
        DIE TAFEL unter dem Band: Frage, Antworten, Steuerung.
@@ -81,7 +105,39 @@
        und genau das Kleine IST die Frage. Bei einem Fenster von vier
        Sekunden, in dem die Fragenart auch noch wechselt, nimmt das
        niemand rechtzeitig wahr. Aus dem Unterricht gemeldet. */
-    #frage-feld { text-align: center; min-height: 1px; }
+    /* DIE AUFGABE LIEGT AUF EINER SCHRIFTROLLE, nicht auf der Ziegelwand.
+       Dasselbe dreiteilige Band wie das Satzfeld in Arcus: Pergament als
+       border-image, die beiden Walzen als ::before/::after. Grund ist
+       derselbe wie beim Bingo und bei Scrinium - der Hintergrund der Tafel
+       ist eine Fotografie, und auf ihr schwankt der Kontrast je nachdem,
+       wo ein Buchstabe hinfaellt. Auf dem Pergamentfeld (#f6e8cb) ist er
+       gleichmaessig.
+       Randbreiten in clamp(), nicht fest: Bei festen Pixeln waere die
+       wellige Kante auf dem Beamer ein Strich und auf dem Telefon die
+       halbe Breite. */
+    #frage-feld {
+        position: relative;
+        text-align: center;
+        margin: 0 clamp(26px, 5vw, 48px);
+        padding: clamp(6px, 1.4vh, 12px) clamp(8px, 2vw, 18px);
+        border-style: solid;
+        border-width: clamp(8px, 1.6vh, 14px) clamp(16px, 3vw, 28px)
+                      clamp(7px, 1.4vh, 12px) clamp(16px, 3vw, 28px);
+        border-image: url('assets/ui/pergament.png') 12 42 10 42 fill stretch;
+        background: none;
+        color: #3b2a18;
+    }
+    #frage-feld::before, #frage-feld::after {
+        content: ''; position: absolute; top: 50%;
+        transform: translateY(-50%);
+        width: clamp(20px, 3.6vw, 36px); height: 128%;
+        background-size: contain; background-repeat: no-repeat;
+        background-position: center; pointer-events: none;
+    }
+    #frage-feld::before { left: calc(-1 * clamp(17px, 3.1vw, 31px));
+        background-image: url('assets/ui/rolle-links.png'); }
+    #frage-feld::after  { right: calc(-1 * clamp(17px, 3.1vw, 31px));
+        background-image: url('assets/ui/rolle-rechts.png'); }
     #zusatz {
         font-size: clamp(14px, 3vw, 23px);
         font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
@@ -106,11 +162,31 @@
         grid-template-columns: repeat(3, 1fr);
     }
     @media (max-width: 560px) { #antworten { grid-template-columns: 1fr; } }
-    #antworten button {
-        font-size: clamp(15px, 2.9vw, 23px);
-        padding: clamp(9px, 1.8vh, 16px) 8px;
-        min-height: 0; word-break: break-word;
+    /* DIE ANTWORTEN LIEGEN AUF PERGAMENT, unter EIGENEM Namen.
+       `.antwort-btn` umzufaerben waere genau das, was pruefe-theme.js
+       Regel 5 verbietet - der helle Antwortknopf gehoert theme.css. Also
+       ein eigener Name, eingetragen in KNOEPFE_MIT_GRUND, wie Principias
+       Antwortmuenze und Arcus' Bronzetafel.
+       Gemessen: #3b2a18 auf dem Pergamentfeld #f6e8cb ergibt 11,3 - das
+       ist der beste Lesegrund, den das Projekt hat. */
+    .pergament-btn {
+        font-family: inherit;
+        font-size: clamp(15px, 2.9vw, 23px); font-weight: 700;
+        padding: clamp(7px, 1.4vh, 13px) clamp(4px, 1vw, 10px);
+        min-height: 0; word-break: break-word; cursor: pointer;
+        border-style: solid;
+        /* Der Rand darf SCHMALER sein als der Schnitt (42 px) - er muss nur
+           die wellige Kante tragen. Mit 22 px fraß die Franse das
+           Schreibfeld; so bleibt Platz fuer das Wort. */
+        border-width: clamp(7px, 1.3vh, 12px) clamp(7px, 1.4vw, 13px)
+                      clamp(6px, 1.1vh, 10px) clamp(7px, 1.4vw, 13px);
+        border-image: url('assets/ui/pergament.png') 12 42 10 42 fill stretch;
+        background: none;
+        color: #3b2a18;
+        transition: transform 0.08s;
     }
+    .pergament-btn:active { transform: translateY(1px) scale(0.985); }
+    #antworten button { min-height: 0; }
     #antworten.aus { visibility: hidden; }
 
     #steuerung { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 1.2vh, 12px); }
@@ -308,8 +384,20 @@ const TOR_INTERVALL = 5.0;                         // s Laufzeit zwischen zwei T
    Wie Bombas Kartenuhr gerechnet, nicht gesetzt: feste Denkzeit plus
    Lesezeit aus dem, was auf dem Schirm steht (3 Woerter je Sekunde).
    Gemessen: 3,5 s fuer eine Stammform, bis 5,1 s fuer eine Verbform. */
-const DENKZEIT = 1.8, LESETEMPO = 3;
-const FENSTER_MIN = 3.0, FENSTER_MAX = 5.5;
+/* DIE DENKZEIT HAENGT AN DER FRAGENART, nicht nur an der Wortzahl
+   (gewuenscht vom Fachlehrer: "bei den Form-Fragen muessten wir etwas mehr
+   Zeit geben als bei den reinen Bedeutungsfragen").
+   Der Grund ist der Unterschied der Taetigkeit: Eine Bedeutung ruft man
+   AB, eine Form muss man BILDEN - Deklination oder Konjugation bestimmen,
+   die Endung suchen, die Antworten vergleichen. Die Wortzahl trifft das
+   nicht: Ein kurzes Label wie "Ablativ Plural" verlangt mehr Arbeit als
+   eine lange Bedeutungsangabe.
+   Die Stammform liegt dazwischen - sie ist gelernt, nicht gebildet, aber
+   es sind drei aehnlich aussehende Perfektformen zu unterscheiden. */
+const DENKZEIT = { bedeutung: 1.8, stammform: 2.4, nomenform: 2.8, verbform: 2.8 };
+const DENKZEIT_SONST = 2.4;        // falls einmal eine neue Art dazukommt
+const LESETEMPO = 3;
+const FENSTER_MIN = 3.0, FENSTER_MAX = 6.5;
 
 /* --- Hindernisse setzen --------------------------------------------
    Mindestabstand > Sprungweite bei vmax (8,8 F) + Hindernis + eigener
@@ -336,7 +424,12 @@ const BILDER = {
     ducken: 'issa_ducken.png',
     korb: 'hindernis_korb.png',
     stand: 'hindernis_stand.png',
-    kulisse: 'kulisse_gasse.jpg'
+    kulisse: 'kulisse_gasse.jpg',
+    /* Liegt in assets/ui/, nicht bei diesem Spiel - deshalb mit Pfad.
+       Ein roemischer Bogen mit Keilsteinen, Schlussstein und
+       Kaempferplatten; die Oeffnung ist durchsichtig (nachgemessen), sie
+       laeuft also wirklich hindurch. */
+    bogen: 'ui/bogen.png'
 };
 const LAUF_BILD_DAUER = 0.09;      // s je Laufbild
 
@@ -375,13 +468,13 @@ const spiel = {
 // =====================================================================
 function ladeBilder() {
     const namen = BILDER.lauf.concat([BILDER.ducken, BILDER.korb,
-                                      BILDER.stand, BILDER.kulisse]);
+                                      BILDER.stand, BILDER.kulisse, BILDER.bogen]);
     let offen = namen.length;
     return new Promise(fertig => {
         namen.forEach(n => {
             const b = new Image();
             b.onload = b.onerror = () => { if (--offen === 0) { geladen = true; fertig(); } };
-            b.src = 'assets/issacurrit/' + n;
+            b.src = n.indexOf('/') === -1 ? 'assets/issacurrit/' + n : 'assets/' + n;
             bilder[n] = b;
         });
     });
@@ -568,83 +661,28 @@ function zeichne() {
     const issaX = breiteCSS * ISSA_X;
     const zuPx = m => issaX + (m - spiel.strecke) * F;
 
-    /* DIE TORE SIND BOEGEN, keine roten Balken mehr.
-       Zwei Rechtecke mit einem Querbalken sahen aus wie ein Baugeruest und
-       hatten mit der Gasse nichts zu tun. Ein arcus hat sie: Zwei Pfeiler
-       aus Travertin, ein halbrunder Bogen mit Keilsteinen und ein
-       Schlussstein, darueber ein Band in Porphyr.
-       Er ist BREIT genug, dass sie hindurchlaeuft statt daran vorbei
-       (2,4 Issa-Breiten lichte Weite), und hoch genug, dass sein Scheitel
-       oben aus dem Band ragt - wie die Ladentueren der Wand. Beides
-       zusammen macht ihn von weitem erkennbar, ohne dass er die Gasse
-       zustellt.
-       Ein BENUTZTES Tor bleibt stehen und verliert nur sein Band: Es soll
-       nicht aussehen, als sei etwas kaputtgegangen. */
+    /* DIE TORE SIND BOEGEN - und zwar das Asset assets/ui/bogen.png,
+       nicht mehr von Hand gezeichnet. Hier standen erst zwei rote Balken
+       (sahen aus wie ein Baugeruest), dann ein auf die Leinwand gemalter
+       Bogen. Den gibt es im Projekt aber laengst, mit Keilsteinen,
+       Schlussstein und Kaempferplatten - gemalt war er blosse Doppelarbeit
+       in schlechter.
+       Die Oeffnung des Bildes ist durchsichtig (nachgemessen), sie laeuft
+       also wirklich hindurch; die Pfeiler stehen aussen, lichte Weite 63 %
+       der Bildbreite.
+       Hoehe 2,6 Issa-Hoehen: Ueber dem Gehweg sind 2,82 sichtbar, der
+       Bogen steht also frei und stellt die Gasse nicht zu.
+       Ein BENUTZTES Tor bleibt stehen und wird nur blasser - es soll nicht
+       aussehen, als sei etwas kaputtgegangen. */
+    const bg = bilder[BILDER.bogen];
     spiel.tore.forEach(t => {
         const x = zuPx(t.m);
         if (x < -4 * F || x > breiteCSS + 4 * F) return;
-        /* Lichte Weite und Kaempferhoehe sind so gewaehlt, dass das Band
-           ueber dem Bogen noch INS BILD passt: Scheitel plus Band duerfen
-           2,82 Issa-Hoehen nicht ueberschreiten, so viel Wand ist ueber
-           dem Gehweg sichtbar. Mit 2,40 lichter Weite lag das Band
-           darueber und war oben angeschnitten. */
-        const lichte = F * 2.00;            // lichte Weite zwischen den Pfeilern
-        const pfeiler = F * 0.30;
-        const kaempfer = bodenY() - F * 1.15;   // wo der Bogen ansetzt
-        const boden = bodenY();
-        const halb = lichte / 2;
-        const aussen = halb + pfeiler;
-        const stein = t.benutzt ? '#b9ad96' : '#d6c9ab';
-        const fuge  = t.benutzt ? 'rgba(70,58,42,0.35)' : 'rgba(70,58,42,0.55)';
-
+        if (!bg || !bg.width) return;
+        const hh = F * 2.6, bb = hh * bg.width / bg.height;
         ctx.save();
-        ctx.lineWidth = Math.max(1, F * 0.022);
-        ctx.strokeStyle = fuge;
-        ctx.fillStyle = stein;
-
-        // Die beiden Pfeiler, mit einer Basis, die etwas vorsteht
-        [-1, 1].forEach(s => {
-            const innen = x + s * halb, auss = x + s * aussen;
-            const l = Math.min(innen, auss);
-            ctx.fillRect(l, kaempfer, pfeiler, boden - kaempfer);
-            ctx.strokeRect(l, kaempfer, pfeiler, boden - kaempfer);
-            ctx.fillRect(l - F * 0.04, boden - F * 0.16, pfeiler + F * 0.08, F * 0.16);
-            ctx.strokeRect(l - F * 0.04, boden - F * 0.16, pfeiler + F * 0.08, F * 0.16);
-        });
-
-        // Der Bogen: ein dicker Halbkreis vom Kaempfer aus
-        ctx.beginPath();
-        ctx.arc(x, kaempfer, halb + pfeiler / 2, Math.PI, 0);
-        ctx.lineWidth = pfeiler;
-        ctx.strokeStyle = stein;
-        ctx.stroke();
-        ctx.lineWidth = Math.max(1, F * 0.022);
-        ctx.strokeStyle = fuge;
-        [halb, halb + pfeiler].forEach(r => {
-            ctx.beginPath(); ctx.arc(x, kaempfer, r, Math.PI, 0); ctx.stroke();
-        });
-        // Keilsteine: Fugen strahlenfoermig vom Mittelpunkt
-        for (let i = 1; i < 7; i++) {
-            const w = Math.PI + Math.PI * i / 7;
-            ctx.beginPath();
-            ctx.moveTo(x + Math.cos(w) * halb, kaempfer + Math.sin(w) * halb);
-            ctx.lineTo(x + Math.cos(w) * (halb + pfeiler),
-                       kaempfer + Math.sin(w) * (halb + pfeiler));
-            ctx.stroke();
-        }
-        // Schlussstein
-        ctx.fillStyle = stein;
-        ctx.fillRect(x - F * 0.13, kaempfer - halb - pfeiler * 0.75, F * 0.26, pfeiler * 1.25);
-        ctx.strokeRect(x - F * 0.13, kaempfer - halb - pfeiler * 0.75, F * 0.26, pfeiler * 1.25);
-
-        // Das Band in Porphyr - nur solange die Frage noch aussteht
-        if (!t.benutzt) {
-            ctx.fillStyle = '#9b2d26';
-            ctx.fillRect(x - aussen, kaempfer - halb - pfeiler * 1.5, aussen * 2, F * 0.16);
-            ctx.fillStyle = '#c8a64a';
-            ctx.fillRect(x - aussen, kaempfer - halb - pfeiler * 1.5 + F * 0.16,
-                         aussen * 2, F * 0.04);
-        }
+        if (t.benutzt) ctx.globalAlpha = 0.5;
+        ctx.drawImage(bg, x - bb / 2, bodenY() - hh, bb, hh);
         ctx.restore();
     });
 
@@ -780,7 +818,8 @@ function fensterFuer(frage) {
     const text = String(frage.anzeige) + ' ' + String(frage.zusatz || '') + ' ' +
                  frage.antworten.join(' ');
     const w = text.trim().split(/\s+/).filter(Boolean).length;
-    return Math.max(FENSTER_MIN, Math.min(FENSTER_MAX, DENKZEIT + w / LESETEMPO));
+    const denk = DENKZEIT[frage.art] !== undefined ? DENKZEIT[frage.art] : DENKZEIT_SONST;
+    return Math.max(FENSTER_MIN, Math.min(FENSTER_MAX, denk + w / LESETEMPO));
 }
 
 /* `vorgegeben` ist der Gegenstand, den LudiReview.start() schon
@@ -810,7 +849,7 @@ function frageZeigen(frage) {
     frage.antworten.forEach((a, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'antwort-btn';
+        b.className = 'pergament-btn';
         b.innerText = a;
         b.addEventListener('click', () => antworten(i));
         kasten.appendChild(b);
@@ -943,7 +982,7 @@ function hudSetzen() {
     document.getElementById('strecke').innerText = Math.floor(spiel.strecke) + ' m';
     const rest = Math.max(0, 1 - spiel.zeit / LAUF_DAUER);
     document.getElementById('uhr').style.width = (rest * 100) + '%';
-    document.getElementById('uhr').style.background = rest < 0.17 ? '#9b2d26' : '#c8a64a';
+    document.getElementById('uhr').classList.toggle('knapp', rest < 0.17);
     const f = document.getElementById('fenster');
     if (spiel.tor) f.style.width = Math.max(0, spiel.tor.rest / spiel.tor.dauer * 100) + '%';
 }
@@ -1198,7 +1237,7 @@ window.IssaCurrit = {
         V_MAX, V_MIN, V_START, BONUS, MALUS, TOR_INTERVALL, ZEITLUPE,
         LAUF_DAUER, HERZEN, HIND_ABSTAND_MIN, HIND_ABSTAND_MAX, TOR_SCHUTZ,
         BAND_VERHAELTNIS, F_IM_BAND, ISSA_X, STRECKE_LEITER,
-        FENSTER_MIN, FENSTER_MAX, DENKZEIT, LESETEMPO
+        FENSTER_MIN, FENSTER_MAX, DENKZEIT, DENKZEIT_SONST, LESETEMPO
     },
     zustand: () => ({ F, bandB, bandH }),
     zieherSetzen: z => { zieher = z; },

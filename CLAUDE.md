@@ -841,14 +841,67 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
       Kontrast auf der Tafel: Aufgabe **5,39**, Wort **10,3**.
     - Geprüft wird **am Schirm**, nicht an `fragen.js`: Dass das Modul ein Label liefert,
       nützt nichts, wenn die Seite es nicht anzeigt.
-  - **DIE TORE SIND BÖGEN** (gewünscht: „die Darstellung der Tore gefällt mir noch nicht").
-    Zwei rote Balken mit einem Querbalken sahen aus wie ein Baugerüst. Jetzt ein *arcus*:
-    zwei Travertinpfeiler, ein halbrunder Bogen mit Keilsteinfugen, ein Schlussstein,
-    darüber ein Band in Porphyr und Gold. **Lichte Weite und Kämpferhöhe sind nicht frei
-    gewählt**, sondern so, dass Scheitel **plus Band** in die 2,82 sichtbaren Issa-Höhen
-    passen – mit 2,40 lichter Weite stand das Band darüber und war oben angeschnitten.
-    Ein **benutztes** Tor bleibt stehen und verliert nur sein Band: Es soll nicht aussehen,
-    als sei etwas kaputtgegangen.
+  - **DIE TORE SIND BÖGEN – und zwar `assets/ui/bogen.png`, nicht gezeichnet.** Hier
+    standen erst zwei rote Balken (sahen aus wie ein Baugerüst), dann ein von Hand auf die
+    Leinwand gemalter Bogen mit Keilsteinfugen. **Den gab es im Projekt längst**, mit
+    Keilsteinen, Schlussstein und Kämpferplatten – gemalt war er bloße Doppelarbeit in
+    schlechter. Gefragt hat danach der Fachlehrer („haben wir nicht Assets für die
+    Bögen?"), und die Antwort war ja.
+    - Die **Öffnung des Bildes ist durchsichtig** (nachgemessen), sie läuft also wirklich
+      hindurch; die Pfeiler stehen außen, lichte Weite 63 % der Bildbreite.
+    - Höhe **2,6 Issa-Höhen** bei 2,82 sichtbaren – der Bogen steht frei und stellt die
+      Gasse nicht zu. Ein **benutztes** Tor bleibt stehen und wird nur blasser.
+    - **Die Lehre, und sie hat mich heute zweimal erwischt:** Vor dem Zeichnen in
+      `assets/ui/` nachsehen. Dort liegen neben dem Bogen auch Säule, Kapitell, Amphore,
+      Lampe, Lorbeer, Mäander, Marmor, Porphyr und die Wachstafel.
+  - **DIE AUFGABE LIEGT AUF EINER SCHRIFTROLLE, DIE ANTWORTEN AUF PERGAMENT**
+    (gewünscht vom Fachlehrer). Dieselbe dreiteilige Rolle wie das Satzfeld in Arcus –
+    `pergament.png` als `border-image`, die beiden Walzen als `::before`/`::after`, die
+    Randbreiten in `clamp()`. Grund ist derselbe wie beim Bingo und bei Scrīnium: Der
+    Grund der Tafel ist eine Fotografie, auf der der Kontrast davon abhängt, wo ein
+    Buchstabe hinfällt; auf dem Pergamentfeld `#f6e8cb` ist er gleichmäßig **11,3** mit
+    `#3b2a18`.
+    - **Die Antworten tragen einen EIGENEN Knopfnamen `.pergament-btn`**, eingetragen in
+      `KNOEPFE_MIT_GRUND` in `pruefe-theme.js`. `.antwort-btn` umzufärben wäre genau das,
+      was Regel 5 verbietet – der helle Antwortknopf gehört `theme.css`. Dieselbe Bauart
+      wie Principias Antwortmünze und Arcus' Bronzetafel.
+    - **Der Rand darf schmaler sein als der Schnitt** (42 px): Mit 22 px fraß die Franse
+      das Schreibfeld, bei 13 px passt selbst *accūsātus/a/um est* einzeilig hinein.
+  - **MEHR ZEIT FÜR FORMFRAGEN ALS FÜR BEDEUTUNGSFRAGEN** (gewünscht vom Fachlehrer).
+    Bisher gab es EINE Denkzeit (1,8 s) für alle, der Unterschied kam nur aus der Wortzahl.
+    Das trifft es nicht: **Eine Bedeutung ruft man ab, eine Form muss man bilden** –
+    Deklination oder Konjugation bestimmen, die Endung suchen, drei ähnliche Antworten
+    vergleichen. Ein kurzes Label wie „Ablativ Plural" verlangt mehr Arbeit als eine lange
+    Bedeutungsangabe.
+    `DENKZEIT` ist deshalb eine Tabelle: Bedeutung 1,8 · Stammform 2,4 · Nomen- und
+    Verbform 2,8 s; `FENSTER_MAX` von 5,5 auf 6,5. Am Spiel gemessen kommen heraus:
+
+    | Bedeutung | Nomenform | Stammform | Verbform |
+    |---|---|---|---|
+    | 4,1 s | 4,8 s | 5,1 s | 5,8 s |
+
+    - **Der Preis ist gemessen, nicht geschätzt**: Das mittlere Fenster steigt von 3,97 auf
+      4,95 s, die Fragen je Lauf fallen von 12,8 auf 11,9, die Laufzeit von 66 auf 62 s,
+      die Strecken um rund 5 %. **Die Trennung hält an beiden Rändern.** Eine Frage weniger
+      je Lauf für deutlich mehr Denkzeit – ein guter Tausch.
+    - **Meine erste Modellprobe lag daneben** und hat die Wortzahlen um gut die Hälfte
+      unterschätzt (Median 2 statt 6); sie hätte einen zu kleinen Zuschlag ergeben.
+      Gemessen wurde deshalb mit der **Spielfunktion selbst** (`fensterFuer`), nicht mit
+      einem Nachbau. Dieselbe Lehre wie beim Formenkatalog: Ein Nachbau misst den Nachbau.
+  - **DIE HUD-LEISTE BRAUCHT EINEN EIGENEN GRUND, und das hat `pruefe-theme.js` gefunden,
+    nicht das Auge.** Sie stand als cremefarbene Schrift mit Schattenwurf direkt auf dem
+    Band – seit die Gasse dort hellen Putz zeigt, Kontrast **1,15**. Jetzt ein dunkler
+    Verlauf, der **über der Zeile deckend** ist (bis 62 %) und erst darunter ausläuft: Mit
+    einem Verlauf über die ganze Höhe säße die Schrift auf 36 % Deckung und käme nur auf
+    2,2; so sind es **8,58** über dem hellsten Putz und bis 11,97 über dunkleren Stellen.
+    - **`pruefe-theme.js` läuft NICHT im Gesamtlauf mit** – sie heißt nicht `test-*.js`.
+      Deshalb ist dieser Befund tagelang niemandem aufgefallen. Wer am Aussehen arbeitet,
+      ruft sie eigens auf.
+    - Dabei zweitens: Die Farbe der Restzeit wurde per `style.background` gesetzt. Eine so
+      gefärbte Fläche kann die Prüfung keiner Schrift zuordnen und meldet sie als
+      Kontrastproblem – hier zu Unrecht, denn auf dem Balken steht nichts. Sie steht jetzt
+      als Klasse im CSS. **Der Marker `kontrast-ok:` muss IM Regelkörper stehen**, nicht im
+      Kommentar darüber.
   - **Der Steuermann im Test musste die BREITE lernen.** Als der Stand von 1,73 auf 2,93
     Issa-Breiten wuchs, begann die Berührung schon bei 1,82 Abstand – er duckte erst bei
     1,5 und rannte jedes Mal hinein, der Lauf endete nach elf Sekunden an den Herzen. Und
