@@ -1630,6 +1630,76 @@ dieses Namens, und darauf spielt auch das Spiel an.
   **genau 24 geändert, 318 unberührt**. Dabei fiel auf, dass `test-caesar.js` stillschweigend
   annahm, jedes Nomen habe einen Nominativ Singular – die Annahme war die veraltete, nicht
   der Code.
+- **EIN LEMMA, DAS SICH NICHT ÜBER EINEN STAMM ZERLEGEN LÄSST** (November 2026). Dieselbe
+  Fehlerklasse wie `ruīnārārum` direkt darüber, nur in den Verben – und **463 von 39 628
+  Katalogformen (1,17 %)**, die damit heute schon im Kastell und in Scrīnium auf dem Schirm
+  standen. **Vier Klassen**, alle nach demselben Muster: Die Engine schneidet eine Endung ab
+  und hält den Rest für einen Stamm.
+  - **Zweiteiliges Perfekt** (*ausus sum*): `getPerfectStem` nahm „sum" für einen Stamm und
+    konjugierte „su-" weiter – ***ausus suistī, ausus suerat, ausus suisse, ausus suerim***.
+    Drei Lemmata, 75 Formen. **Die Maschinerie dafür war schon da**: Das Deponens bildet sein
+    Perfekt längst periphrastisch (`adjStemFromDeponentPerfect` + `perfectPassiveFromStem`),
+    nur hing sie an `gram_class === 'Deponens'`, und die drei tragen `e-Konjugation`.
+  - **EIN HALBDEPONENS HAT GAR KEIN PASSIV**, und das war die vierte Klasse, die ich beim
+    ersten Messen nicht gezählt hatte: *audeor, soleor, gaudeor*. Das Präsens ist aktiv, das
+    Perfekt ist passivisch GEBILDET und aktiv gemeint – dazwischen ist kein Platz für ein
+    Passiv. Aufgefallen ist es erst am Goldstand (*audēre* zeigte 56 weg gegen 25 neu).
+    Von den drei erreichte nur *audēre* den Katalog: `gaudēre` und `solēre` sind `intrans`,
+    `hatPassivFormen` siebt sie ohnehin aus.
+  - **Mehrwortige Nomen** (*rēs pūblica, rēs familiāris, Circus Maximus*): ***reī pūblicērum,
+    reī pūblicem, Circī Maximīs***. Die Lücken-Regel stand im Projektbuch schon, **aber nur
+    auf dem Pluraletantum-Pfad** (`declinePluraleTantum`) – deshalb war `patrēs cōnscrīptī`
+    gefangen und diese drei nicht. Jetzt gilt sie in `decline`, und stehen bleiben die **zwei
+    Formen, die nicht geraten werden müssen**: der Nominativ IST das Lemma, der Genitiv steht
+    in `middle` – genau der Vokabelheft-Eintrag.
+    **Was das kostet, und es ist nicht nichts:** *rem pūblicam* ist in der Caesar-Lektüre
+    häufig und fällt damit aus den Formenspielen heraus. Sauber wäre, **beide Wörter
+    eigenständig und KNG-kongruent** zu beugen (Nomen + attributives Adjektiv, bei
+    *rēs familiāris* i-Deklination). Das ist machbar und **steht als offener Punkt**, nicht
+    als erledigt; bis dahin gilt „lieber eine Lücke als eine erfundene Form".
+  - **Reflexive Lemmata** (*sē gerere, sē cōnferre*): zwei Fehler in einem Eintrag. Das
+    Pronomen stand in jeder Person als `sē` (***sē gerō*** statt *mē gerō*), und **im Perfekt
+    fiel es ganz weg** (*gessī*, *contulī*) – weil nur der Präsensstamm aus dem LEMMA
+    geschnitten wird, der Perfektstamm aber in `perfect` steht und das Pronomen nie getragen
+    hat. Deshalb wird es **vorangestellt, nicht ersetzt**: ohne Pronomen konjugieren, dann je
+    Person `mē/tē/sē/nōs/vōs/sē`. Der Imperativ bekommt `tē`/`vōs`, der Infinitiv behält `sē`.
+    Ein Passiv gibt es nicht – *mē geror* wäre sinnlos.
+  - **NICHT ALLE MEHRWORTIGEN SIND BETROFFEN, und eine pauschale Lücke wäre der Fehler
+    gewesen:** *grātiās agere* und *nōn ignōrāre* sind **durchweg korrekt** – der
+    unveränderliche Teil reitet mit, in jedem Tempus. `test-zerlegung.js` prüft das als eigene
+    Probe (5), und `gegenprobe-zerlegung.js` baut genau diesen Schaden ein.
+    *grātiās agor* wäre zwar sinnlos, erreicht aber den Katalog nicht (`valenz: "dat"`), und
+    *nōn ignōror* ist tadellos – also **keine Regel dafür**. Eine Regel für nichts kostet nur.
+  - **`getPerfectStem` VERWEIGERT seitdem ein zweiteiliges Perfekt.** Die vier Verbraucher
+    (Indikativ, Konjunktiv, Infinitiv, dazu `perfectActive`/`pluperfectActive`) brauchen alle
+    eine Weiche; wer eine vergisst, bekommt jetzt eine Ausnahme statt still „su-". In der
+    Gegenprobe greift genau das: Schaden 4 meldet „Konj. Perfekt warf", nicht „nicht
+    periphrastisch" – der Riegel fängt die ungeroutete Stelle ab.
+  - **ERKANNT WIRD AM DATENSATZ, NICHT AM `gram_clue`.** Die drei tragen dort
+    „Semideponens: …" – aber das ist Prosa, und **kein Test liest Prosa**. Der Marker ist
+    `/ sum$/` am `perfect`, also genau die Bedingung, unter der die alte Annahme bricht.
+  - **DREI DER VIER WAREN FÜR 41 TESTS UNSICHTBAR – und sie blieben es nach der Reparatur.**
+    Kein Spiel stürzte ab, kein Banner erschien, der Gesamtlauf blieb grün, vorher wie
+    nachher. Dieselbe Lehre wie beim durchlässigen Boden: *„führt es irgendwohin?"* hat
+    keiner gefragt. Deshalb gibt es `test-zerlegung.js`, und seine **Probe 1 ist die
+    allgemeine**: Jede zusammengesetzte Verbform muss „Partizip + echte Form von *esse*" sein
+    (nach Abzug der Lemma-Mitreiter) – 823 338 Formen über alle 45 Stufen, 6005 davon
+    zusammengesetzt. Das hätte den Fehler gefunden und findet den nächsten dieser Art.
+    **Probe 0 zählt, dass die vier Mengen nicht leer sind**: Ein Test, der nichts findet,
+    sieht aus wie ein Test, der besteht.
+  - **Drei Testfehler beim Bauen, alle dieselbe Sorte:** Probe 1 nahm das erste Wort einer
+    Form als Mitreiter an – bei einem reflexiven Lemma steht dort aber das Pronomen und das
+    VERB an zweiter Stelle. Die gezielte Suche nach „su…/ser…" meldete jedes korrekte Perfekt
+    Passiv, weil **`sum` selbst mit „su" anfängt** und *servātus* mit „ser". Und die
+    mehrwortigen NOMEN sind von Natur aus zweiteilig, gehören also nicht in eine Probe über
+    Hilfsverben. Jedes Mal war der Test falsch, nicht die Engine.
+  - Abgesichert mit `scratchpad/engine-goldstand.js` nach der Projektmethode („erst
+    aufnehmen, dann vergleichen"): **17 318 von 17 507 Wort-Stufen-Kombinationen unberührt**,
+    geändert genau die acht gemeinten Lemmata. Gegenprobe vorweg – ein einziges geändertes
+    Zeichen in einem Label schlug in 8497 Kombinationen und 341 Lemmata durch.
+  - **Dabei gefunden und NICHT angefasst:** *nōn ignōrāre* trägt `perfect: "nōn īgnōrāvī"` –
+    Lemma ohne, Perfekt **mit** Makron auf dem i. Eines von beidem ist falsch (Pontes schreibt
+    *ignōrāre*); das ist eine Entscheidung über den Datensatz, keine über die Engine.
 - **Testverfahren**: Jede Änderung wird vor Auslieferung mit jsdom getestet (Syntax-Check per
   `node --check`, dann funktionaler Test durch Laden der HTML-Datei mit `runScripts: 'dangerously'`).
   localStorage funktioniert unter `file://`-URLs in jsdom nicht zuverlässig – bei Bedarf mit

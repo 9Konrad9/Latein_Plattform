@@ -149,6 +149,24 @@ const NounEngine = (() => {
         // Wahrheit der Genitiv Plural.
         if (nurPlural) return declinePluraleTantum(nomSg, genSg, gender, gramClass);
 
+        /* Mehrwortige Lemmata (Circus Maximus, rēs pūblica, rēs familiāris)
+           lassen sich nicht ueber EINEN Stamm beugen: Die Endung wird an das
+           letzte Wort gehaengt, das erste bleibt im Genitiv stehen - heraus
+           kamen "reī pūblicērum", "reī pūblicem", "Circī Maximīs". Beide
+           Woerter muessten eigenstaendig und KNG-kongruent gebeugt werden.
+
+           Es bleibt also dieselbe Luecke wie bei patrēs cōnscrīptī (dort auf
+           dem Pluraletantum-Pfad, deshalb war dieser Fall offen). Stehen
+           bleiben die zwei Formen, die NICHT geraten werden muessen: der
+           Nominativ Singular IST das Lemma, der Genitiv Singular steht in
+           `middle` - genau der Vokabelheft-Eintrag. */
+        if (/\s/.test(nomSg)) {
+            const leer = { nom: null, gen: null, dat: null, akk: null, abl: null };
+            return { sg: { nom: nomSg, gen: genSg, dat: null, akk: null, abl: null },
+                     pl: Object.assign({}, leer),
+                     gender: gender };
+        }
+
         let stem, sg, pl;
 
         if (gramClass.includes('o-Deklination')) {

@@ -68,8 +68,68 @@ const VerbEngine = (() => {
         if (verbObj.gram_class === 'Deponens' || verbObj.latin === 'fierī') {
             return genus === 'Passiv';
         }
+        // Halbdeponentien und reflexive Lemmata bilden kein Passiv, s. unten.
+        if (istSemideponens(verbObj) || istReflexiv(verbObj)) return genus === 'Aktiv';
         if (genus === 'Aktiv') return true;
         return verbObj.gram_class !== 'unregelmäßiges Verb';
+    }
+
+    // ============================================================
+    // ZWEI LEMMA-ARTEN, DIE SICH NICHT UEBER EINEN STAMM ZERLEGEN LASSEN
+    // ============================================================
+
+    /**
+     * Ein ZWEITEILIGES Perfekt ("ausus sum") darf NICHT durch getPerfectStem
+     * laufen. Das schneidet ein Zeichen ab, haelt "su-" fuer einen Stamm und
+     * konjugiert ihn weiter: "ausus suistī", "ausus suerat", "ausus suisse".
+     * Keines dieser Woerter gibt es - dieselbe Fehlerklasse wie "ruīnārārum".
+     *
+     * Erkannt wird das am DATENSATZ, nicht am gram_clue: dort steht Prosa, und
+     * Prosa ist das Falsche zum Auswerten.
+     */
+    function hatPeriphrastischesPerfekt(verbObj) {
+        return / sum$/.test(verbObj.perfect || '');
+    }
+
+    /**
+     * Halbdeponens (gaudēre, audēre, solēre): Praesenssystem aktiv,
+     * Perfektsystem deponent. Ein echtes Deponens traegt dasselbe zweiteilige
+     * Perfekt, laeuft aber ohnehin ueber deponentForms.
+     *
+     * Daraus folgt zweierlei, und der zweite Teil ist der leicht uebersehene:
+     * Das Perfektsystem wird periphrastisch gebildet (ausus sum, ausus eram) -
+     * die Maschinerie dafuer steht beim Deponens schon. Und ein Halbdeponens
+     * hat GAR KEIN Passiv: "audeor", "soleor" gibt es nicht. Das Praesens ist
+     * aktiv, das Perfekt ist passivisch GEBILDET und aktiv gemeint.
+     */
+    function istSemideponens(verbObj) {
+        return hatPeriphrastischesPerfekt(verbObj) &&
+               verbObj.gram_class !== 'Deponens' && verbObj.latin !== 'fierī';
+    }
+
+    /**
+     * Reflexive Lemmata (sē gerere, sē cōnferre): Das Pronomen richtet sich
+     * nach der PERSON, der Rest wird normal konjugiert. "sē gerō" ist falsch,
+     * es heisst "mē gerō".
+     *
+     * Vorangestellt, nicht ersetzt - denn im Perfekt fehlte das Pronomen
+     * bisher GANZ ("gessī" statt "mē gessī"): Nur der Praesensstamm wird aus
+     * dem Lemma geschnitten, der Perfektstamm steht in `perfect` und hat das
+     * Pronomen nie getragen. Ein Passiv gibt es nicht - "mē geror" waere
+     * sinnlos.
+     */
+    const REFLEXIV = ['mē', 'tē', 'sē', 'nōs', 'vōs', 'sē'];
+
+    function istReflexiv(verbObj) {
+        return /^sē\s/.test(verbObj.latin || '');
+    }
+
+    /** Dasselbe Verb ohne Pronomen - so sieht es die Konjugation. */
+    function ohneReflexiv(verbObj) {
+        return Object.assign({}, verbObj, {
+            latin: verbObj.latin.replace(/^sē\s+/, ''),
+            perfect: verbObj.perfect ? verbObj.perfect.replace(/^sē\s+/, '') : verbObj.perfect
+        });
     }
 
     /**
@@ -113,6 +173,13 @@ const VerbEngine = (() => {
     }
 
     function getPerfectStem(verbObj) {
+        /* Die Annahme "endet immer auf ī" gilt NICHT fuer ein zweiteiliges
+           Perfekt (ausus sum). Lieber hier abbrechen als still "su-" weiter-
+           konjugieren: ein Aufrufer, der die Weiche vergisst, soll es merken. */
+        if (hatPeriphrastischesPerfekt(verbObj)) {
+            throw new Error(`VerbEngine: "${verbObj.latin}" hat ein periphrastisches ` +
+                            `Perfekt (${verbObj.perfect}) und keinen Perfektstamm.`);
+        }
         return verbObj.perfect.slice(0, -1); // 1. Pers. Sg. Perfekt endet immer auf "ī"
     }
 
@@ -431,8 +498,21 @@ const VerbEngine = (() => {
             throw new Error(`VerbEngine: "${verbObj.latin}" bildet kein ${genus}.`);
         }
 
+        /* Reflexiv: ohne Pronomen konjugieren, dann je Person voranstellen. */
+        if (istReflexiv(verbObj)) {
+            return getFormsForTempus(ohneReflexiv(verbObj), tempus, genus)
+                   .map((f, i) => REFLEXIV[i] + ' ' + f);
+        }
+
         if (verbObj.gram_class === 'Deponens') return deponentForms(verbObj, tempus);
         if (verbObj.latin === 'fierī') return fieriForms(verbObj, tempus);
+
+        /* Halbdeponens: Perfektsystem periphrastisch, wie beim Deponens. */
+        if (istSemideponens(verbObj)) {
+            const adjStem = adjStemFromDeponentPerfect(verbObj.perfect);
+            if (tempus === 'Perfekt') return perfectPassiveFromStem(adjStem);
+            if (tempus === 'Plusquamperfekt') return pluperfectPassiveFromStem(adjStem);
+        }
 
         if (genus === 'Aktiv') {
             const irregular = irregularForms(verbObj, tempus);
@@ -513,6 +593,12 @@ const VerbEngine = (() => {
     function getImperative(verbObj) {
         if (!isImperativeApplicable(verbObj)) {
             throw new Error(`VerbEngine: "${verbObj.latin}" bildet keinen Imperativ.`);
+        }
+
+        /* Reflexiv: der Imperativ spricht die 2. Person an, also tē / vōs. */
+        if (istReflexiv(verbObj)) {
+            const i = getImperative(ohneReflexiv(verbObj));
+            return { sg: 'tē ' + i.sg, pl: 'vōs ' + i.pl };
         }
 
         // Deponentien: Sg. = Infinitiv mit "ī" -> "e" (ārī/ērī/īrī) bzw. Stamm+ere (bloßes ī);
@@ -612,6 +698,18 @@ const VerbEngine = (() => {
         // Deponentien/fierī: eigene Zitierform = Infinitiv Präsens; Perfekt periphrastisch
         if (verbObj.gram_class === 'Deponens' || verbObj.latin === 'fierī') {
             if (tempus === 'Präsens') return verbObj.latin;
+            return adjStemFromDeponentPerfect(verbObj.perfect) + 'us/a/um esse';
+        }
+
+        /* Reflexiv: der Infinitiv traegt keine Person, das Pronomen bleibt "sē"
+           (sē gerere, sē gessisse) - es muss aber vorangestellt werden, weil es
+           im Perfektstamm nicht steckt. */
+        if (istReflexiv(verbObj)) {
+            return 'sē ' + getInfinitive(ohneReflexiv(verbObj), tempus, genus);
+        }
+
+        /* Halbdeponens: Infinitiv Perfekt periphrastisch (ausus/a/um esse). */
+        if (istSemideponens(verbObj) && tempus !== 'Präsens') {
             return adjStemFromDeponentPerfect(verbObj.perfect) + 'us/a/um esse';
         }
 
@@ -870,6 +968,19 @@ const VerbEngine = (() => {
         genus = genus || 'Aktiv';
         if (!isSupported(verbObj)) throw new Error(`VerbEngine: "${verbObj.latin}" wird nicht unterstützt.`);
         if (!isGenusApplicable(verbObj, genus)) throw new Error(`VerbEngine: "${verbObj.latin}" bildet kein ${genus}.`);
+
+        /* Reflexiv: wie im Indikativ - ohne Pronomen bilden, dann je Person. */
+        if (istReflexiv(verbObj)) {
+            return getSubjunctiveForms(ohneReflexiv(verbObj), tempus, genus)
+                   .map((f, i) => REFLEXIV[i] + ' ' + f);
+        }
+
+        /* Halbdeponens: Perfekt/Plusquamperfekt periphrastisch wie beim Deponens. */
+        if (istSemideponens(verbObj) && (tempus === 'Perfekt' || tempus === 'Plusquamperfekt')) {
+            const adjStem = adjStemFromDeponentPerfect(verbObj.perfect);
+            return tempus === 'Perfekt' ? subjPerfectPassiveFromStem(adjStem)
+                                        : subjPluperfectPassiveFromStem(adjStem);
+        }
 
         // Deponentien: Präsens/Imperfekt über den eigenen (Präsens-)Stamm + Passiv-
         // Endungen, Perfekt/Plusquamperfekt periphrastisch wie im Indikativ.
