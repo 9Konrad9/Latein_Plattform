@@ -379,7 +379,10 @@ function blindeLeinwand() {
     return ctx2;
 }
 
-function bodenY() { return bandH * 0.82; }
+/* Die Bodenlinie liegt TIEF: Issa soll an der Hauswand entlangflitzen, und
+   dafuer muss die Kulisse direkt hinter ihr stehen statt hinter einem
+   Streifen Strasse. Es bleibt nur ein schmaler Gehweg. */
+function bodenY() { return bandH * 0.89; }
 
 function zeichne() {
     const breiteCSS = bandB;
@@ -392,23 +395,48 @@ function zeichne() {
     ctx.fillStyle = himmel;
     ctx.fillRect(0, 0, breiteCSS, bodenY());
 
-    /* Kulisse, gekachelt - und dann ZURUECKGESCHOBEN.
-       Im Browser gesehen, nicht gerechnet: Issa ist ein WEISSER Hund, die
-       Haeuser haben WEISSE Waende. Ohne Dunst steht sie unsichtbar davor.
-       Der helle Schleier ist die Luftperspektive, die jedes Laufspiel
-       benutzt - sie trennt Vordergrund von Hintergrund, ohne eine
-       einzige Farbe der Zeichnung zu aendern. Gemessen steigt der
-       Kontrast von Issas Fell gegen die Wand damit von 1,16 auf 2,30. */
+    /* Die Kulisse steht DIREKT hinter Issa und fuellt das Band fast ganz -
+       sie soll an der Hauswand entlangflitzen, nicht vor einer fernen
+       Stadtsilhouette laufen. Die Marktstaende (siehe Hindernisse weiter
+       unten) stehen damit vor den Ladenfronten, wo sie hingehoeren.
+
+       HIER STAND EIN DUNSTSCHLEIER, und die Begruendung dafuer war falsch.
+       Im Kommentar stand, er hebe Issas Kontrast gegen die Wand von 1,16
+       auf 2,30 - beides erfunden. Nachgemessen (scratchpad/kontrast-
+       kulisse.js): Ihr Fell rgb(240,240,224) steht zur haeufigsten
+       Wandfarbe rgb(240,224,208) bei 1,12, und MIT Schleier bei 1,13. Er
+       hat praktisch nichts getan.
+       Sichtbar machen sie zwei andere Dinge, und die bleiben: ihre eigene
+       dunkle Kontur (rgb(48,16,16)) und der Schatten auf dem Boden. Dazu
+       der Dunkelverlauf am Wandfuss weiter unten - der ist gemessen. */
     const k = bilder[BILDER.kulisse];
     if (k && k.width) {
-        const kh = bandH * 0.60, kb = kh * k.width / k.height;
+        const kh = bandH * 0.84, kb = kh * k.width / k.height;
         let x = -(spiel.kulisseX % kb);
         while (x < breiteCSS) { ctx.drawImage(k, x, bodenY() - kh, kb, kh); x += kb; }
-        ctx.fillStyle = 'rgba(214, 226, 234, 0.45)';
-        ctx.fillRect(0, bodenY() - kh, breiteCSS, kh);
     }
 
-    // Strasse - dunkler als die Kulisse, damit Issa eine Kante hat
+    /* Dunkelverlauf am Fuss der Wand - kein Anstrich, sondern der Schatten,
+       den jede Hauswand auf ihren eigenen Sockel wirft. Er gibt Issa einen
+       dunkleren Grund genau dort, wo sie laeuft.
+       GEMESSEN AM GERENDERTEN BILD, im schlimmsten Fall: ihr hellstes Fell
+       rgb(255,254,242) gegen den HELLSTEN Punkt der Wand auf der jeweiligen
+       Hoehe - also gegen den Putz, nicht gegen eine Ladentuer.
+           Bauch   5,33     Koerpermitte 4,04     Ruecken 3,10
+       Oberhalb des Verlaufs waeren es 1,07. Damit liegt sie ueberall ueber
+       den 3,0, die fuer Nicht-Text gelten.
+       Zweimal habe ich hier falsch gemessen, und beide Fallen sind leicht
+       wieder aufzustellen: einmal eine LEERE Leinwand gelesen (masseSetzen
+       setzt leinwand.width und loescht sie dabei - erst nach dem naechsten
+       Bild messen), einmal die Probe auf eine dunkle TUER gesetzt und den
+       Wert fuer die Wand gehalten. */
+    const fuss = ctx.createLinearGradient(0, bodenY(), 0, bodenY() - F * 1.9);
+    fuss.addColorStop(0, 'rgba(74, 58, 42, 0.86)');
+    fuss.addColorStop(1, 'rgba(74, 58, 42, 0)');
+    ctx.fillStyle = fuss;
+    ctx.fillRect(0, bodenY() - F * 1.9, breiteCSS, F * 1.9);
+
+    // Gehweg - dunkler als die Wand, damit Issa eine Standkante hat
     ctx.fillStyle = '#6d5a42';
     ctx.fillRect(0, bodenY(), breiteCSS, bandH - bodenY());
     ctx.strokeStyle = 'rgba(60,45,25,0.35)';
@@ -438,18 +466,37 @@ function zeichne() {
         ctx.fillRect(x - b / 2 - saeule * 0.3, y + saeule * 1.1, b + saeule * 0.6, saeule * 0.22);
     });
 
-    // Hindernisse
+    /* Hindernisse - beides Marktstaende vor den Ladenfronten: ein
+       Amphorengestell, unter dessen Hoehe sie springen muss, und ein Stand
+       mit Markise, unter deren Saum sie sich duckt. Beide bekommen
+       denselben Bodenschatten wie Issa; ohne ihn kleben sie an der Wand,
+       statt davor zu stehen. */
+    const standSchatten = (x, breite) => {
+        ctx.save();
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = '#2b2118';
+        ctx.beginPath();
+        ctx.ellipse(x, bodenY() + F * 0.04, breite * 0.5, F * 0.07, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    };
+
     spiel.hindernisse.forEach(h => {
         const x = zuPx(h.m);
         if (x < -3 * F || x > breiteCSS + 3 * F) return;
         if (h.art === 'amphoren') {
             const bi = bilder[BILDER.amphoren];
             const hh = F * AMPHORE_H, bb = F * AMPHORE_B;
+            standSchatten(x, bb * 0.9);
             if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - hh, bb, hh);
         } else {
             const bi = bilder[BILDER.markise];
             const hh = F * MARKISE_H, bb = F * MARKISE_B;
-            // Der Saum sitzt auf DURCHFAHRT - die Markise haengt von oben.
+            /* Der Saum sitzt auf DURCHFAHRT - die Durchfahrt bleibt also
+               unveraendert, auch wenn der Stand anders gezeichnet wird.
+               Die Pfosten stehen auf dem Gehweg, das Dach reicht ueber
+               Issas Kopf hinweg. */
+            standSchatten(x, bb * 0.85);
             if (bi && bi.width) ctx.drawImage(bi, x - bb / 2, bodenY() - F * MARKISE_H, bb, hh);
         }
     });

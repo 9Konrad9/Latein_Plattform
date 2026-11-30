@@ -742,10 +742,30 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     Torschutz**, weil während des Fensters geantwortet und nicht ausgewichen wird; und
     ein **Ersatz-Zeichenkontext**, falls `getContext('2d')` null liefert – eine weiße
     Seite wäre das Schlimmste, und die Tests prüfen die Regeln damit kopflos.
-  - **Im Browser gesehen, nicht gerechnet:** Issa ist ein **weißer Hund auf weißen
-    Hauswänden**. Die Kulisse liegt deshalb unter einem hellen Dunstschleier
-    (Luftperspektive) und die Straße ist dunkler als sie; dazu ein Schatten, der mit der
-    Sprunghöhe schrumpft. Ohne das steht sie unsichtbar vor der Wand.
+  - **DIE KULISSE STEHT DIREKT HINTER IHR** (gewünscht: „als würde sie an der Häuserwand
+    entlangflitzen"). Die Häuser füllen 84 % der Bandhöhe, der Gehweg nur 11 % – und
+    damit stehen die **Marktstände vor den Ladenfronten**, wo sie hingehören: Unter der
+    Markise duckt sie sich hindurch, über das Amphorengestell springt sie.
+    - **Issa ist ein weißer Hund auf weißen Hauswänden**, gemessen steht ihr Fell
+      rgb(240,240,224) zur häufigsten Wandfarbe rgb(240,224,208) bei **1,12**.
+    - **Hier stand zuerst ein Dunstschleier über der Kulisse, und seine Begründung war
+      erfunden.** Im Kommentar stand, er hebe den Kontrast von 1,16 auf 2,30 – beides nie
+      gemessen. Nachgerechnet hebt er ihn von **1,12 auf 1,13**, also praktisch gar nicht.
+      Sichtbar gemacht haben sie zwei andere Dinge: ihre eigene dunkle Kontur
+      (rgb(48,16,16)) und der Bodenschatten.
+    - Jetzt sorgt ein **Dunkelverlauf am Wandfuß** für den Grund – kein Anstrich, sondern
+      der Schatten, den eine Hauswand auf ihren eigenen Sockel wirft. Am **gerenderten
+      Bild** gemessen, hellstes Fell gegen den **hellsten** Punkt der Wand (also gegen den
+      Putz, nicht gegen eine dunkle Ladentür): **Bauch 5,33 · Körpermitte 4,04 ·
+      Rücken 3,10**. Überall über den 3,0 für Nicht-Text.
+    - **Zwei Messfallen, beide hier zugeschlagen:** Einmal habe ich eine **leere Leinwand**
+      gelesen – `masseSetzen()` setzt `leinwand.width` und löscht sie dabei, es kamen
+      lauter Kontraste von exakt 1,00 heraus. Und einmal lag die Probe auf einer **dunklen
+      Ladentür**, und ich hielt den Wert für die Wand; der echte Kontrast gegen den Putz
+      ist deutlich schlechter. **Eine Farbprobe auf einem gezeichneten Hintergrund braucht
+      den schlimmsten Fall, nicht einen Punkt.**
+    - Dazu ein **Bodenschatten** unter Issa und unter jedem Stand, der mit der Sprunghöhe
+      schrumpft. Ohne ihn kleben sie an der Wand, statt davor zu stehen.
   - **Trophäe *Weitläuferin* 🏃**, sechs Stufen (120/180/240/300/350/400 → jetzt
     150/220/290/360/420/480). **Sechs, nicht sieben**: Der Lauf ist zeitlich begrenzt und
     vmax gedeckelt, weiter als rund 480 m kommt niemand. Steht in `FIXED_ACHIEVEMENTS`
