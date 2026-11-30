@@ -76,14 +76,22 @@
         padding-bottom: calc(clamp(8px, 2vh, 18px) + env(safe-area-inset-bottom, 0px));
         box-sizing: border-box;
     }
+    /* DIE AUFGABE STEHT OBEN UND GROSS, das Wort darunter.
+       Vorher war es umgekehrt: "dare" gross, darunter winzig "Perfekt" -
+       und genau das Kleine IST die Frage. Bei einem Fenster von vier
+       Sekunden, in dem die Fragenart auch noch wechselt, nimmt das
+       niemand rechtzeitig wahr. Aus dem Unterricht gemeldet. */
     #frage-feld { text-align: center; min-height: 1px; }
-    #frage {
-        font-size: clamp(19px, 4.4vw, 34px); font-weight: 700;
-        line-height: 1.15; margin: 0;
-    }
     #zusatz {
-        font-size: clamp(12px, 2.4vw, 17px); opacity: 0.75;
-        margin: 3px 0 0; line-height: 1.2;
+        font-size: clamp(14px, 3vw, 23px);
+        font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+        color: var(--pompeji, #9b2d26);
+        margin: 0 0 2px; line-height: 1.15;
+    }
+    #zusatz:empty { display: none; }
+    #frage {
+        font-size: clamp(22px, 5.2vw, 40px); font-weight: 700;
+        line-height: 1.1; margin: 0;
     }
     #fenster-rahmen {
         height: 6px; border-radius: 3px; margin: 6px auto 0;
@@ -148,8 +156,8 @@
 
 <div id="tafel">
     <div id="frage-feld">
+        <p id="zusatz"></p>
         <p id="frage">Issa currit</p>
-        <p id="zusatz">Lauf los – die Tore kommen von selbst.</p>
         <div id="fenster-rahmen"><div id="fenster"></div></div>
     </div>
     <div id="antworten" class="aus"></div>
@@ -242,12 +250,30 @@ const DURCHFAHRT = 0.759;
 const STAND_H = 1.78, STAND_B = 2.93;   // Markttisch, Saum sitzt auf DURCHFAHRT
 const KORB_H  = 0.60, KORB_B  = 1.23;   // flacher Korb, drueber gesprungen
 
+/* DER KORB TRIFFT SCHMALER, ALS ER GEZEICHNET IST: 0,86 von 1,23, also
+   70 %. Nicht aus Milde, sondern aus Geometrie - und beides zusammen
+   gemessen (scratchpad/probe-sprung.js):
+   Sie ist 0,606 s ueber Korbhoehe; die Querung dauert (Kasten + eigene
+   Breite) / v. Mit der vollen Zeichnung waeren das beim langsamsten Tempo
+   0,80 s - der Korb waere UNUEBERWINDBAR, und genau daran ist der
+   ausweichende Steuermann in 3 von 5 Laeufen gestorben, jedes Mal in der
+   Luft ueber dem Korb. Dieselbe Klasse wie die 27 % unpassierbaren
+   Uebergaenge in IssaJump.
+   Der schmalere Kasten ist dabei auch ehrlich: Was ueber den Korbrand
+   haengt - Trauben, Weinblaetter - ist Beiwerk, nicht Korb. */
+const KORB_TREFFER_B = 0.86;
+
 /* --- Sprung --------------------------------------------------------
-   Muss 1,13 F Hindernis + 0,70 F eigenen Kasten ueberbruecken, also
-   1,83 F - beim LANGSAMSTEN Tempo (2,4 m/s) sind das 0,76 s. Flugzeit
-   0,85 s gibt Luft; daraus folgt die Schwerkraft. */
-const SPRUNG_SCHEITEL = 1.10;                       // F
-const SPRUNG_FLUGZEIT = 0.85;                       // s
+   Die Bedingung ist NICHT "hoch genug", sondern "lange genug oben":
+   Sie muss ueber der Korbhoehe bleiben, solange sie den Trefferkasten
+   quert, und am laengsten dauert das beim LANGSAMSTEN Tempo.
+       Zeit ueber h = Flugzeit * sqrt((Scheitel - h) / (2 * Scheitel))
+   Mit Scheitel 1,35 und Flugzeit 1,15 sind das 0,606 s; die Querung
+   braucht bei V_MIN (0,86 + 0,70) / 3,0 = 0,520 s. Reserve 17 %.
+   Vorher standen hier 1,10 und 0,85 - das ergab 0,405 s gegen 0,804 s
+   Querung, der Korb war beim langsamsten Tempo nicht zu schaffen. */
+const SPRUNG_SCHEITEL = 1.35;                       // F
+const SPRUNG_FLUGZEIT = 1.15;                       // s
 const SCHWERKRAFT = 8 * SPRUNG_SCHEITEL / (SPRUNG_FLUGZEIT * SPRUNG_FLUGZEIT);
 const SPRUNG_V0   = SCHWERKRAFT * SPRUNG_FLUGZEIT / 2;
 const DUCK_MIN    = 0.35;          // s, damit ein kurzes Tippen reicht
@@ -255,7 +281,12 @@ const DUCK_MIN    = 0.35;          // s, damit ein kurzes Tippen reicht
 /* --- Die Wirtschaft (probe-band.js) --------------------------------
    vmax kommt aus der SICHTWEITE: 8,3 F Anlauf bei 0,8 s Reaktionszeit.
    Alles andere steht im Verhaeltnis dazu. */
-const V_MAX = 10.4, V_MIN = 2.4, V_START = 3.6;    // m/s
+const V_MAX = 10.4, V_MIN = 3.0, V_START = 3.6;    // m/s
+/* V_MIN war 2,4 und machte den Korb beim langsamsten Tempo unpassierbar
+   (siehe Sprung oben). Die Wertung kostet der hoehere Boden fast nichts:
+   gemessen bleibt die Trennung an beiden Raendern, nur das schwaechste
+   Band kommt von 183 auf 212 m p10 - ein schwacher Lauf traegt etwas
+   weiter, also die harmlose Richtung. */
 const BONUS = 0.32, MALUS = 0.64;                  // m/s je Antwort
 const SERIE_PLUS = 0.25, SERIE_MAX = 4;            // Straehne verstaerkt den Bonus
 const ZEITLUPE = 0.28;                             // Tempo waehrend des Fensters
@@ -284,7 +315,7 @@ const FENSTER_MIN = 3.0, FENSTER_MAX = 5.5;
    Mindestabstand > Sprungweite bei vmax (8,8 F) + Hindernis + eigener
    Kasten. Sonst entstuende, was in IssaJump 27 % der Uebergaenge
    unpassierbar machte: eine Stelle, an der es nicht weitergeht. */
-const HIND_ABSTAND_MIN = 12.0;     // m
+const HIND_ABSTAND_MIN = 14.0;     // m, siehe unten
 const HIND_ABSTAND_MAX = 22.0;     // m
 /* Kein Hindernis innerhalb dieser Strecke um ein Tor: Waehrend des
    Fensters wird geantwortet, nicht ausgewichen. Die Zahl deckt, was das
@@ -537,18 +568,84 @@ function zeichne() {
     const issaX = breiteCSS * ISSA_X;
     const zuPx = m => issaX + (m - spiel.strecke) * F;
 
-    // Tore
+    /* DIE TORE SIND BOEGEN, keine roten Balken mehr.
+       Zwei Rechtecke mit einem Querbalken sahen aus wie ein Baugeruest und
+       hatten mit der Gasse nichts zu tun. Ein arcus hat sie: Zwei Pfeiler
+       aus Travertin, ein halbrunder Bogen mit Keilsteinen und ein
+       Schlussstein, darueber ein Band in Porphyr.
+       Er ist BREIT genug, dass sie hindurchlaeuft statt daran vorbei
+       (2,4 Issa-Breiten lichte Weite), und hoch genug, dass sein Scheitel
+       oben aus dem Band ragt - wie die Ladentueren der Wand. Beides
+       zusammen macht ihn von weitem erkennbar, ohne dass er die Gasse
+       zustellt.
+       Ein BENUTZTES Tor bleibt stehen und verliert nur sein Band: Es soll
+       nicht aussehen, als sei etwas kaputtgegangen. */
     spiel.tore.forEach(t => {
         const x = zuPx(t.m);
-        if (x < -3 * F || x > breiteCSS + 3 * F) return;
-        const h = F * 1.75, b = F * 1.5, saeule = F * 0.19;
-        const y = bodenY() - h;
-        ctx.fillStyle = t.benutzt ? 'rgba(155,45,38,0.35)' : '#9b2d26';
-        ctx.fillRect(x - b / 2, y, saeule, h);
-        ctx.fillRect(x + b / 2 - saeule, y, saeule, h);
-        ctx.fillRect(x - b / 2 - saeule * 0.3, y, b + saeule * 0.6, saeule * 1.1);
-        ctx.fillStyle = t.benutzt ? 'rgba(200,166,74,0.4)' : '#c8a64a';
-        ctx.fillRect(x - b / 2 - saeule * 0.3, y + saeule * 1.1, b + saeule * 0.6, saeule * 0.22);
+        if (x < -4 * F || x > breiteCSS + 4 * F) return;
+        /* Lichte Weite und Kaempferhoehe sind so gewaehlt, dass das Band
+           ueber dem Bogen noch INS BILD passt: Scheitel plus Band duerfen
+           2,82 Issa-Hoehen nicht ueberschreiten, so viel Wand ist ueber
+           dem Gehweg sichtbar. Mit 2,40 lichter Weite lag das Band
+           darueber und war oben angeschnitten. */
+        const lichte = F * 2.00;            // lichte Weite zwischen den Pfeilern
+        const pfeiler = F * 0.30;
+        const kaempfer = bodenY() - F * 1.15;   // wo der Bogen ansetzt
+        const boden = bodenY();
+        const halb = lichte / 2;
+        const aussen = halb + pfeiler;
+        const stein = t.benutzt ? '#b9ad96' : '#d6c9ab';
+        const fuge  = t.benutzt ? 'rgba(70,58,42,0.35)' : 'rgba(70,58,42,0.55)';
+
+        ctx.save();
+        ctx.lineWidth = Math.max(1, F * 0.022);
+        ctx.strokeStyle = fuge;
+        ctx.fillStyle = stein;
+
+        // Die beiden Pfeiler, mit einer Basis, die etwas vorsteht
+        [-1, 1].forEach(s => {
+            const innen = x + s * halb, auss = x + s * aussen;
+            const l = Math.min(innen, auss);
+            ctx.fillRect(l, kaempfer, pfeiler, boden - kaempfer);
+            ctx.strokeRect(l, kaempfer, pfeiler, boden - kaempfer);
+            ctx.fillRect(l - F * 0.04, boden - F * 0.16, pfeiler + F * 0.08, F * 0.16);
+            ctx.strokeRect(l - F * 0.04, boden - F * 0.16, pfeiler + F * 0.08, F * 0.16);
+        });
+
+        // Der Bogen: ein dicker Halbkreis vom Kaempfer aus
+        ctx.beginPath();
+        ctx.arc(x, kaempfer, halb + pfeiler / 2, Math.PI, 0);
+        ctx.lineWidth = pfeiler;
+        ctx.strokeStyle = stein;
+        ctx.stroke();
+        ctx.lineWidth = Math.max(1, F * 0.022);
+        ctx.strokeStyle = fuge;
+        [halb, halb + pfeiler].forEach(r => {
+            ctx.beginPath(); ctx.arc(x, kaempfer, r, Math.PI, 0); ctx.stroke();
+        });
+        // Keilsteine: Fugen strahlenfoermig vom Mittelpunkt
+        for (let i = 1; i < 7; i++) {
+            const w = Math.PI + Math.PI * i / 7;
+            ctx.beginPath();
+            ctx.moveTo(x + Math.cos(w) * halb, kaempfer + Math.sin(w) * halb);
+            ctx.lineTo(x + Math.cos(w) * (halb + pfeiler),
+                       kaempfer + Math.sin(w) * (halb + pfeiler));
+            ctx.stroke();
+        }
+        // Schlussstein
+        ctx.fillStyle = stein;
+        ctx.fillRect(x - F * 0.13, kaempfer - halb - pfeiler * 0.75, F * 0.26, pfeiler * 1.25);
+        ctx.strokeRect(x - F * 0.13, kaempfer - halb - pfeiler * 0.75, F * 0.26, pfeiler * 1.25);
+
+        // Das Band in Porphyr - nur solange die Frage noch aussteht
+        if (!t.benutzt) {
+            ctx.fillStyle = '#9b2d26';
+            ctx.fillRect(x - aussen, kaempfer - halb - pfeiler * 1.5, aussen * 2, F * 0.16);
+            ctx.fillStyle = '#c8a64a';
+            ctx.fillRect(x - aussen, kaempfer - halb - pfeiler * 1.5 + F * 0.16,
+                         aussen * 2, F * 0.04);
+        }
+        ctx.restore();
     });
 
     /* Hindernisse - beides Marktstaende vor den Ladenfronten: ein
@@ -630,7 +727,7 @@ function kastenHoehe() { return spiel.duckt ? TREFFER_DUCK : TREFFER_LAUF; }
 
 function trifft(h) {
     const halb = TREFFER_BREIT / 2;
-    const hHalb = (h.art === 'korb' ? KORB_B : STAND_B) / 2;
+    const hHalb = (h.art === 'korb' ? KORB_TREFFER_B : STAND_B) / 2;
     if (Math.abs(h.m - spiel.strecke) > halb + hHalb) return false;
     const unten = spiel.sprungY;                     // Issas Fuesse ueber dem Boden
     const oben = spiel.sprungY + kastenHoehe();      // ihr Kopf
@@ -873,6 +970,24 @@ function duckenAus() {
     if (spiel.zeit > spiel.duckBis) spiel.duckt = false;
 }
 
+/* DAS LOSLASSEN KANN AUSBLEIBEN, und dann bleibt sie dauerhaft geduckt.
+   Aus dem Unterricht gemeldet ("die Animation haengt im Ducken fest").
+   Der Weg dahin: Pfeil-unten gedrueckt halten und das Fenster wechseln -
+   das keyup kommt nie an, `duckGedrueckt` bleibt true, und die Zeile in
+   der Schleife (`&& !duckGedrueckt`) laesst sie nie wieder aufstehen.
+   Auf dem iPad dasselbe, wenn eine Mitteilung die Beruehrung abfaengt.
+   Nachgemessen: auch nach 500 Sekunden Lauf noch geduckt.
+
+   `duckGedrueckt` lebt AUSSERHALB von `spiel` - ein Taster ist Zustand der
+   Eingabe, nicht der Runde. Genau deshalb raeumt ihn aber auch niemand
+   auf, und er ueberlebt sogar einen Neustart. Also wird er ueberall dort
+   zurueckgesetzt, wo die Eingabe nachweislich weg ist. */
+function eingabeVergessen() {
+    duckGedrueckt = false;
+    spiel.duckt = false;
+    spiel.duckBis = 0;
+}
+
 function steuerungVerdrahten() {
     const spr = document.getElementById('knopf-sprung');
     const duc = document.getElementById('knopf-duck');
@@ -890,6 +1005,16 @@ function steuerungVerdrahten() {
     });
     window.addEventListener('keyup', e => {
         if (e.key === 'ArrowDown' || e.key === 's') duckenAus();
+    });
+
+    /* Verlaesst das Fenster den Vordergrund, ist jede gedrueckte Taste und
+       jeder liegende Finger fuer uns verloren - das zugehoerige keyup oder
+       pointerup kommt nicht mehr. Beide Ereignisse, nicht nur eines:
+       `blur` feuert beim Fensterwechsel, `visibilitychange` beim Wechsel
+       der Registerkarte und wenn iOS die App in den Hintergrund schiebt. */
+    window.addEventListener('blur', eingabeVergessen);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) eingabeVergessen();
     });
 }
 
@@ -911,6 +1036,10 @@ function starten(gefiltert, stufen) {
     zieher = LudiFragen.neu({ pool, maxLektion, antworten: 3 });
     wdh = LudiReview.neu();
     neueTrophaeen = [];
+    /* Und auch hier: Ein Taster, der eine Runde ueberlebt, hat nichts zu
+       suchen. Verteidigung in der Tiefe - der eigentliche Riegel sind
+       blur und visibilitychange. */
+    eingabeVergessen();
 
     Object.assign(spiel, {
         laeuft: true, zeit: 0, strecke: 0, v: V_START,
@@ -924,7 +1053,7 @@ function starten(gefiltert, stufen) {
     document.getElementById('startbild').classList.add('weg');
     document.getElementById('endbild').classList.add('weg');
     frageWeg();
-    document.getElementById('zusatz').innerText = 'Lauf los – die Tore kommen von selbst.';
+    document.getElementById('frage').innerText = 'Lauf los – die Tore kommen von selbst.';
     masseSetzen();
     letzteZeit = performance.now();
     requestAnimationFrame(schritt);
@@ -1060,11 +1189,11 @@ aufbauen();
    VERHALTEN pruefen koennen statt am Quelltext. */
 window.IssaCurrit = {
     spiel, starten, schritt, springen, duckenAn, duckenAus, trifft, baueVoraus,
-    kastenHoehe, lektionsauswahl, wiederholungStarten,
+    kastenHoehe, lektionsauswahl, wiederholungStarten, eingabeVergessen,
     fensterFuer, antworten, ende, masseSetzen, zeichne, torOeffnen,
     konstanten: {
         TREFFER_LAUF, TREFFER_DUCK, TREFFER_BREIT, DURCHFAHRT,
-        STAND_H, STAND_B, KORB_H, KORB_B,
+        STAND_H, STAND_B, KORB_H, KORB_B, KORB_TREFFER_B,
         SPRUNG_SCHEITEL, SPRUNG_FLUGZEIT, SCHWERKRAFT, SPRUNG_V0,
         V_MAX, V_MIN, V_START, BONUS, MALUS, TOR_INTERVALL, ZEITLUPE,
         LAUF_DAUER, HERZEN, HIND_ABSTAND_MIN, HIND_ABSTAND_MAX, TOR_SCHUTZ,

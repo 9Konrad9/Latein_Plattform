@@ -801,6 +801,54 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     indem er abgeschaltet und neu gemessen wurde: **ohne ihn 1,75 / 1,36 / 1,21 / 1,24**,
     mit ihm 6,54 / 5,02 / 3,77 / 3,39. Die neue Wand ist auf Issas Höhe heller als sie
     aussieht (Türlaibungen und heller Stein).
+  - **DER SPRUNG TRUG NICHT ÜBER DEN KORB – beim langsamsten Tempo war er unüberwindbar.**
+    Gefunden daran, dass die Hindernis-Probe in **3 von 5 Läufen** rot wurde; nachgesehen
+    waren **alle 30 Treffer der Korb, und sie jedes Mal in der Luft**.
+    - **Die Bedingung ist nicht „hoch genug", sondern „lange genug oben":**
+      `Zeit über h = Flugzeit · √((Scheitel − h) / (2·Scheitel))`. Mit den alten 1,10 / 0,85
+      waren das **0,405 s**; die Querung braucht `(Korbbreite + eigene Breite) / v`, bei
+      `V_MIN` = 2,4 also **0,804 s**. Dieselbe Klasse wie die 27 % unpassierbaren Übergänge
+      in IssaJump – und wieder hat es keine Ausnahme gegeben, nur ein Spiel, das sich nicht
+      gewinnen lässt.
+    - **Keine Sprungeinstellung allein rettet das** (`probe-sprung.js`, sieben Varianten):
+      Bei 2,4 m/s ist die Querung schlicht zu lang. Ab **3,7 m/s** hat dieselbe Physik
+      +0,188 s Reserve – das Problem saß allein am untersten Ende der Spanne.
+    - Deshalb **drei Änderungen zusammen**: Scheitel 1,10 → **1,35**, Flugzeit 0,85 →
+      **1,15 s**, und `V_MIN` 2,4 → **3,0**. Dazu trifft der Korb **schmaler, als er
+      gezeichnet ist** (`KORB_TREFFER_B` 0,86 von 1,23) – was über den Rand hängt, Trauben
+      und Weinblätter, ist Beiwerk und nicht Korb. Reserve jetzt 17 %.
+    - **Der höhere Boden kostet die Wertung fast nichts** (nachgerechnet): Die Trennung
+      hält an beiden Rändern, nur das schwächste Band kommt von 183 auf 212 m p10 – ein
+      schwacher Lauf trägt etwas weiter, also die harmlose Richtung.
+    - `HIND_ABSTAND_MIN` musste mit auf **14 m**: Die Sprungweite bei Höchsttempo ist
+      10,4 × 1,15 = 12,0 m, plus Hindernis und eigener Kasten 13,5.
+    - **Der Steuermann im Test setzte den Scheitel an den EINTRITT statt in die Mitte**
+      (`+ h2`). Über dem Hindernis war sie damit schon wieder unten. Eine Zeile, und sie
+      sah aus wie eine Sicherheitsreserve.
+  - **DIE AUFGABE STEHT JETZT OBEN UND GROSS, das Wort darunter** (aus dem Unterricht
+    gemeldet: „bei einer Aufgabe steht *dare* und dann ganz klein darunter *Perfekt*, das
+    kann man in der kurzen Zeit nicht schnell genug wahrnehmen und ist außerdem fast schon
+    etwas ungenau"). Beide Vorwürfe trafen zu, und es waren drei verschiedene Fehler:
+    - **Die Bedeutungsfrage hatte GAR KEINE Aufgabenzeile** (`zusatz: ''`). Zwischen
+      Formfragen gemischt ist das eine Zumutung: Die Art wechselt, die Aufgabe ist nicht zu
+      sehen. Jetzt „Bedeutung".
+    - **„Perfekt" allein ist ungenau** – gefragt ist die 1. Person Singular (*dare → dedī*).
+      Jetzt „Perfekt, 1. Person Singular", geschrieben wie die Verbform-Labels, damit beide
+      Fragearten gleich zu lesen sind. **Die Kategorie bleibt `'Perfekt'`**: Sie ist die
+      Trophäen-Kennung und darf sich nicht mit der Beschriftung ändern.
+    - **Die Hierarchie war umgekehrt**: Aufgabe 17 px unter einem Wort von 34. Jetzt die
+      Aufgabe in Porphyr, Versalien, gesperrt, **23 px über dem Wort mit 40**. Gemessener
+      Kontrast auf der Tafel: Aufgabe **5,39**, Wort **10,3**.
+    - Geprüft wird **am Schirm**, nicht an `fragen.js`: Dass das Modul ein Label liefert,
+      nützt nichts, wenn die Seite es nicht anzeigt.
+  - **DIE TORE SIND BÖGEN** (gewünscht: „die Darstellung der Tore gefällt mir noch nicht").
+    Zwei rote Balken mit einem Querbalken sahen aus wie ein Baugerüst. Jetzt ein *arcus*:
+    zwei Travertinpfeiler, ein halbrunder Bogen mit Keilsteinfugen, ein Schlussstein,
+    darüber ein Band in Porphyr und Gold. **Lichte Weite und Kämpferhöhe sind nicht frei
+    gewählt**, sondern so, dass Scheitel **plus Band** in die 2,82 sichtbaren Issa-Höhen
+    passen – mit 2,40 lichter Weite stand das Band darüber und war oben angeschnitten.
+    Ein **benutztes** Tor bleibt stehen und verliert nur sein Band: Es soll nicht aussehen,
+    als sei etwas kaputtgegangen.
   - **Der Steuermann im Test musste die BREITE lernen.** Als der Stand von 1,73 auf 2,93
     Issa-Breiten wuchs, begann die Berührung schon bei 1,82 Abstand – er duckte erst bei
     1,5 und rannte jedes Mal hinein, der Lauf endete nach elf Sekunden an den Herzen. Und

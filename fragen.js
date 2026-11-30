@@ -134,8 +134,13 @@ const LudiFragen = (function () {
         if (!falsche || falsche.length < z.antworten - 1) return null;
         const sauber = saubereFalsche(z, richtig, falsche, z.antworten - 1);
         if (sauber.length < z.antworten - 1) return null;
+        /* `zusatz` stand hier LEER - bei der Bedeutungsfrage sah man also
+           nur ein lateinisches Wort und drei Antworten, ohne dass irgendwo
+           stand, was verlangt ist. Zwischen Formfragen gemischt ist das
+           eine Zumutung: Die Art wechselt, die Aufgabe nicht sichtbar.
+           Aus dem Unterricht gemeldet (November 2026). */
         return {
-            anzeige: wort.latin, zusatz: '',
+            anzeige: wort.latin, zusatz: 'Bedeutung',
             richtig, falsche: sauber,
             kategorie: LudiFormen.KATEGORIE_WORTART[wort.type] || null
         };
@@ -199,8 +204,14 @@ const LudiFragen = (function () {
         }
         if (falsche.length < z.antworten - 1) return null;
 
+        /* „Perfekt" allein ist ungenau - gefragt ist die 1. Person
+           Singular (dare -> dedī), nicht irgendeine Perfektform. Aus dem
+           Unterricht gemeldet (November 2026). Geschrieben wird es wie die
+           Verbform-Labels, damit beide Fragearten gleich zu lesen sind.
+           Die KATEGORIE bleibt 'Perfekt': Sie ist die Trophaeen-Kennung,
+           und die darf sich nicht mit der Beschriftung aendern. */
         return {
-            anzeige: wort.latin, zusatz: 'Perfekt',
+            anzeige: wort.latin, zusatz: 'Perfekt, 1. Person Singular',
             richtig, falsche, kategorie: 'Perfekt'
         };
     }
