@@ -7,7 +7,6 @@
     <script src="fehlerbanner.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -102,7 +101,6 @@
             <h2 style="font-family: var(--font-display); color: var(--pompeji); font-size: 2.5rem; margin-bottom: 10px;">OPUS PERFECTUM!</h2>
             <p style="font-size: 1.2rem; max-width: 500px; line-height: 1.6;">Die Villa erstrahlt in vollem Glanz! Deine Beherrschung der KNG-Kongruenz ist wahrlich kaiserlich.</p>
             <p id="end-extra" style="font-size: 1.05rem; max-width: 500px; line-height: 1.6; margin-top: 10px;"></p>
-            <button class="main-btn wiederholen" style="display:none;" id="btn-review">📚 Fehler wiederholen</button>
             <button class="main-btn" id="btn-restart">Neue Villa bauen</button>
             <a href="index.html" class="main-btn zweitrangig">Zurück zum Menü</a>
         </div>
@@ -250,7 +248,6 @@
            in nextQuestion() gewuerfelt und sofort in die Knoepfe geschrieben -
            damit liess sich keine Frage ein zweites Mal stellen. */
         let currentRound = null;
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
         
         let nounPool = [];
         let adjPool = [];
@@ -273,7 +270,6 @@
             document.getElementById('btn-start-uo').addEventListener('click', function() { promptLessonsAndStart('uo'); });
             document.getElementById('btn-start-i').addEventListener('click', function() { promptLessonsAndStart('i'); });
             document.getElementById('btn-start-mixed').addEventListener('click', function() { promptLessonsAndStart('mixed'); });
-            document.getElementById('btn-review').addEventListener('click', startReview);
             document.getElementById('btn-restart').addEventListener('click', function() { promptLessonsAndStart(); });
             for(let i=0; i<4; i++) {
                 document.getElementById('opt' + i).addEventListener('click', function() { submitAnswer(i); });
@@ -306,7 +302,7 @@
             }
 
             currentStage = 0;
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
             updateProgressBar();
             document.getElementById('villa-image').style.display = 'none';
             document.getElementById('villa-placeholder').style.display = 'flex';
@@ -385,8 +381,7 @@
 
             const selectedBtn = document.getElementById('opt' + idx);
             const isCorrect = (selectedBtn.textContent === currentCorrectAnswer);
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
-            if (!LudiReview.laeuft(wdh)) LudiProgress.recordVocabAttempt(currentVillaAdj.latin, isCorrect);
+            LudiProgress.recordVocabAttempt(currentVillaAdj.latin, isCorrect);
 
             // Der Zaehler laeuft in der Wiederholung weiter - Absicht, kein Vergessen:
             // Trophaeen zaehlen Fleiss, der Vokabelkasten steuert die Auswahl.
@@ -396,20 +391,22 @@
 
             if (isCorrect) {
                 selectedBtn.classList.add('correct');
-                if (LudiReview.laeuft(wdh)) {
-                    LudiReview.treffer(wdh);
-                } else {
-                    // Die Villa waechst nur im Spiel, nicht in der Wiederholung -
-                    // sonst waere sie am Ende zweimal fertig.
-                    currentStage++;
-                    updateProgressBar();
-                    document.getElementById('villa-placeholder').style.display = 'none';
-                    const img = document.getElementById('villa-image');
-                    img.style.display = 'block';
-                    img.src = 'assets/villa/villa_stage_' + currentStage + '.jpg';
-                }
+                currentStage++;
+                updateProgressBar();
+                document.getElementById('villa-placeholder').style.display = 'none';
+                const img = document.getElementById('villa-image');
+                img.style.display = 'block';
+                img.src = 'assets/villa/villa_stage_' + currentStage + '.jpg';
             } else {
-                LudiReview.merken(wdh, currentRound);
+                /* Gemerkt wird die Frage SAMT ihren vier Formen - dieselben,
+                   zwischen denen es schiefging. */
+                LudiNacharbeit.merken({
+                    aufgabe: 'Passende Form von ' + currentRound.adj.latin,
+                    wort: currentRound.declinedNoun,
+                    antworten: currentRound.options.slice(),
+                    richtig: currentRound.options.indexOf(currentCorrectAnswer),
+                    kategorie: 'KNG-Kongruenz'
+                });
                 selectedBtn.classList.add('wrong');
                 for (let i = 0; i < 4; i++) {
                     if (document.getElementById('opt' + i).textContent === currentCorrectAnswer) {
@@ -419,11 +416,7 @@
             }
 
             setTimeout(() => {
-                if (LudiReview.laeuft(wdh)) {
-                    const naechsteRunde = LudiReview.naechste(wdh);
-                    if (naechsteRunde) nextQuestion(naechsteRunde);
-                    else endReview();
-                } else if (currentStage >= totalStages) {
+                if (currentStage >= totalStages) {
                     LudiProgress.saveGameResult('villa', currentStage, totalStages);
                     zeigeEndbildschirm();
                 } else {
@@ -433,28 +426,13 @@
         }
 
         function zeigeEndbildschirm() {
-            const reviewBtn = document.getElementById('btn-review');
-            reviewBtn.style.display = LudiReview.anzahl(wdh) ? 'inline-block' : 'none';
-            if (LudiReview.anzahl(wdh)) reviewBtn.innerText =
-                `📚 ${LudiReview.anzahl(wdh)} ${LudiReview.anzahl(wdh) === 1 ? 'falsche Form' : 'falsche Formen'} wiederholen`;
             document.getElementById('end-extra').innerText = '';
             document.getElementById('end-screen').style.display = 'flex';
-        }
 
-        /* Feste zweite Runde: EIN Durchgang durch die Fehler, dann Schluss. */
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            document.getElementById('end-screen').style.display = 'none';
-            nextQuestion(ersteRunde);
-        }
-
-        function endReview() {
-            const bilanz = LudiReview.beenden(wdh);
-            document.getElementById('btn-review').style.display = 'none';
-            document.getElementById('end-extra').innerHTML =
-                `Du hast alle <strong>${bilanz.gesamt}</strong> zuvor falschen Formen nochmal geübt und dabei <strong>${bilanz.richtig}</strong> davon jetzt richtig bestimmt.<br>Was wieder daneben ging, bleibt in deinem Vokabelkasten auf Rot.`;
-            document.getElementById('end-screen').style.display = 'flex';
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('villa', 'Aedificium Rōmānum');
+            }
         }
 
         function updateProgressBar() {

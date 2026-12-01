@@ -7,7 +7,6 @@
     <script src="fehlerbanner.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -153,7 +152,6 @@
         <div id="end-box" style="display: none; text-align: center; padding: 20px 10px; margin: auto;">
             <h2 id="end-title" style="font-size: 2.2rem; color: var(--pompeji); font-family: var(--font-display); margin-bottom: 20px;">FALL GELÖST!</h2>
             <p id="end-msg" style="margin: 20px 0; font-size: 1.2rem; line-height: 1.6;"></p>
-            <button class="start-btn wiederholen" style="display:none; margin-bottom:12px;" id="btn-review">📚 Fehler wiederholen</button>
             <br>
             <button class="start-btn" style="font-size:1.1rem; padding:12px 30px;" id="btn-restart">Zur Modus-Auswahl</button>
             <br>
@@ -261,7 +259,6 @@
            einmal, nicht so lange, bis es sitzt. Sie zaehlt NICHT in den
            Vokabelkasten (Entscheidung des Fachlehrers); die Achievement-Zaehler
            laufen weiter. */
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
         let currentCase = null;
 
         // Modus → Achievement-Kategorie (siehe CATEGORY_META in progress.js)
@@ -356,7 +353,6 @@
             document.getElementById('btn-start-demonstrativ').addEventListener('click', promptLessonsAndStartDemonstrativ);
             document.getElementById('btn-start-relativ').addEventListener('click', promptLessonsAndStartRelativ);
             document.getElementById('btn-restart').addEventListener('click', backToModeSelect);
-            document.getElementById('btn-review').addEventListener('click', startReview);
             document.getElementById('btn-next-case').addEventListener('click', nextCase);
             for (let i = 0; i < 4; i++) {
                 document.getElementById('opt' + i).addEventListener('click', function() { selectOption(i); });
@@ -385,7 +381,7 @@
             orderedCases = [...cases].sort(() => Math.random() - 0.5);
             currentIdx = 0;
             correctCount = 0;
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('end-box').style.display = 'none';
@@ -588,7 +584,7 @@
                     return;
                 }
                 currentIdx = 0; correctCount = 0;
-                LudiReview.zuruecksetzen(wdh);
+                LudiNacharbeit.zuruecksetzen();
                 document.getElementById('start-screen').style.display = 'none';
                 document.getElementById('end-box').style.display = 'none';
                 document.getElementById('combat-box').style.display = 'flex';
@@ -611,7 +607,7 @@
                 orderedCases = [];
                 for (let i = 0; i < 12; i++) orderedCases.push(generateRelativeRound(nounPool));
                 currentIdx = 0; correctCount = 0;
-                LudiReview.zuruecksetzen(wdh);
+                LudiNacharbeit.zuruecksetzen();
                 document.getElementById('start-screen').style.display = 'none';
                 document.getElementById('end-box').style.display = 'none';
                 document.getElementById('combat-box').style.display = 'flex';
@@ -648,7 +644,7 @@
             }
             currentIdx = 0;
             correctCount = 0;
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('end-box').style.display = 'none';
@@ -664,12 +660,10 @@
             const c = forced || orderedCases[currentIdx];
             currentCase = c;
 
-            document.getElementById('case-number').innerText = LudiReview.laeuft(wdh)
-                ? `WIEDERHOLUNG ${LudiReview.fortschritt(wdh).nummer} VON ${LudiReview.fortschritt(wdh).gesamt}`
-                : `FALL ${currentIdx + 1} VON ${orderedCases.length}`;
-            document.getElementById('progress-bar').style.width = LudiReview.laeuft(wdh)
-                ? ((LudiReview.fortschritt(wdh).nummer - 1) / LudiReview.fortschritt(wdh).gesamt * 100) + '%'
-                : (currentIdx / orderedCases.length * 100) + '%';
+            document.getElementById('case-number').innerText =
+                `FALL ${currentIdx + 1} VON ${orderedCases.length}`;
+            document.getElementById('progress-bar').style.width =
+                (currentIdx / orderedCases.length * 100) + '%';
 
             document.getElementById('latin-sentence').innerHTML = c.latin.replace('___', '<span class="blank">___</span>');
             document.getElementById('translation-hint').innerHTML = c.translation.replace(/\b(EIGENEN|EIGENES|DESSEN|DEREN)\b/, '<span class="blank">$1</span>');
@@ -700,13 +694,29 @@
             fbBox.style.display = 'flex';
 
             if (isCorrect) {
-                if (LudiReview.laeuft(wdh)) LudiReview.treffer(wdh); else correctCount++;
+                correctCount++;
                 selectedBtn.classList.add('correct');
                 fbTitle.innerText = "🔍 FALL GELÖST!";
                 fbTitle.style.color = "var(--richtig)";
                 fbText.innerHTML = c.explanation;
             } else {
-                LudiReview.merken(wdh, c);
+                /* Gemerkt wird die Frage SAMT ihren vier Formen - dieselben,
+                   zwischen denen es schiefging. Der Satz steht mit einer
+                   Luecke da, wie im Spiel. */
+                const formen = [];
+                for (let i = 0; i < 4; i++) formen.push(document.getElementById('opt' + i).innerText);
+                LudiNacharbeit.merken({
+                    /* Der Uebersetzungssatz gehoert NICHT in die
+                       Aufgabenzeile: Die steht in Versalien und ist fuer ein
+                       kurzes Etikett gemacht. Im Browser waren daraus sechs
+                       Zeilen Grossbuchstaben geworden. */
+                    aufgabe: 'Welche Form passt in die Lücke?',
+                    wort: c.latin,
+                    hinweis: c.translation.replace(/<[^>]*>/g, ''),
+                    antworten: formen,
+                    richtig: formen.indexOf(c.correct),
+                    kategorie: MODE_CATEGORY[currentMode]
+                });
                 selectedBtn.classList.add('wrong');
                 for (let i = 0; i < 4; i++) {
                     if (document.getElementById('opt' + i).innerText === c.correct) {
@@ -718,8 +728,7 @@
                 fbText.innerHTML = c.explanation;
             }
 
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
-            if (!LudiReview.laeuft(wdh) && currentMode !== 'possessiv' && c._trackWord) {
+            if (currentMode !== 'possessiv' && c._trackWord) {
                 LudiProgress.recordVocabAttempt(c._trackWord, isCorrect);
             }
 
@@ -733,45 +742,12 @@
         }
 
         function nextCase() {
-            if (LudiReview.laeuft(wdh)) {
-                const naechsteRunde = LudiReview.naechste(wdh);
-                if (naechsteRunde) showCase(naechsteRunde);
-                else endReview();
-                return;
-            }
-
             currentIdx++;
             if (currentIdx >= orderedCases.length) {
                 endGame();
             } else {
                 showCase();
             }
-        }
-
-        /* Feste zweite Runde: EIN Durchgang durch die Fehler, dann Schluss.
-           Nicht so lange, bis alles sitzt - das war die Entscheidung. */
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            document.getElementById('end-box').style.display = 'none';
-            document.getElementById('combat-box').style.display = 'flex';
-
-            showCase(ersteRunde);
-        }
-
-        function endReview() {
-            document.getElementById('combat-box').style.display = 'none';
-            document.getElementById('feedback-box').style.display = 'none';
-            const bilanz = LudiReview.beenden(wdh);
-
-            document.getElementById('end-box').style.display = 'block';
-            document.getElementById('btn-review').style.display = 'none';
-
-            const title = document.getElementById('end-title');
-            title.innerText = "📚 WIEDERHOLUNG GESCHAFFT!";
-            title.style.color = "var(--pompeji)";
-            document.getElementById('end-msg').innerHTML =
-                `Du hast alle <strong>${bilanz.gesamt}</strong> zuvor falschen Fälle nochmal bearbeitet und dabei <strong>${bilanz.richtig}</strong> davon jetzt richtig gelöst.<br><br>Was diesmal wieder falsch war, bleibt in deinem persönlichen Vokabelkasten auf Rot und kommt beim nächsten Spiel häufiger dran.`;
         }
 
         function endGame() {
@@ -783,13 +759,13 @@
             const msg = document.getElementById('end-msg');
             endBox.style.display = 'block';
 
-            const reviewBtn = document.getElementById('btn-review');
-            reviewBtn.style.display = LudiReview.anzahl(wdh) ? 'inline-block' : 'none';
-            if (LudiReview.anzahl(wdh)) reviewBtn.innerText =
-                `\u{1F4DA} ${LudiReview.anzahl(wdh)} ${LudiReview.anzahl(wdh) === 1 ? 'falschen Fall' : 'falsche Fälle'} wiederholen`;
-
             const saveIds = { personal: 'personalpronomen', possessiv: 'possessiv', demonstrativ: 'demonstrativpronomen', relativ: 'relativpronomen' };
             LudiProgress.saveGameResult(saveIds[currentMode] || currentMode, correctCount, orderedCases.length);
+
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('pronomina', 'Pronomina!');
+            }
 
             if (correctCount === orderedCases.length) {
                 title.innerText = "🏛️ MEISTERDETEKTIV!";

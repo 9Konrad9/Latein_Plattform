@@ -14,7 +14,6 @@
 <script src="formen.js"></script>
 <script src="bedeutung.js"></script>
 <script src="progress.js"></script>
-<script src="review.js"></script>
 <script src="fragen.js"></script>
 <script src="lessonFilter.js"></script>
 <script src="nacharbeit.js"></script>
@@ -271,7 +270,6 @@
         <div id="ende-zahlen"></div>
         <div id="trophaeen"></div>
         <p style="margin-top:16px">
-            <button type="button" class="start-btn" id="knopf-wdh" style="display:none"></button>
             <button type="button" class="start-btn" id="knopf-nochmal">Noch ein Lauf</button>
             <button type="button" class="start-btn zweitrangig"
                     onclick="location.href='index.html'">Zum Menü</button>
@@ -454,7 +452,7 @@ let bilder = {}, geladen = false;
 let leinwand, ctx, bandEl, F = 60, bandB = 0, bandH = 0;
 
 let pool = [], maxLektion = 999, lektionen = [];
-let zieher = null, wdh = null;
+let zieher = null;
 let neueTrophaeen = [];
 
 /* recordVocabAttempt gibt ein ARRAY zurueck, recordCategoryAttempt und
@@ -842,12 +840,6 @@ function fensterFuer(frage) {
     return Math.max(FENSTER_MIN, Math.min(FENSTER_MAX, denk + w / LESETEMPO));
 }
 
-/* `vorgegeben` ist der Gegenstand, den LudiReview.start() schon
-   zurueckgegeben hat. Das muss sein: start() liefert den ERSTEN Eintrag
-   selbst, und naechste() zaehlt den Zeiger VORHER hoch. Wer gleich
-   naechste() ruft, ueberspringt die erste Wiederholungsfrage - bei einer
-   Ein-Wort-Liste endet die Runde dann sofort und ohne eine einzige Frage.
-   Gefunden von test-wiederholung.js, nicht beim Lesen. */
 /* Wie weit kommt Issa, ohne ausweichen zu KOENNEN? Waehrend des Fensters
    liegen ihre Finger auf den Antworten, und danach braucht sie noch ihre
    Reaktionszeit. Beides zusammen ist der Bereich, in dem kein Hindernis
@@ -864,13 +856,11 @@ function blindeStrecke(dauer) {
          + Math.max(KORB_B, STAND_B) / 2 + TREFFER_BREIT / 2;
 }
 
-function torOeffnen(vorgegeben) {
+function torOeffnen() {
     /* Die Vorschau hat die Frage schon gebaut und angezeigt - sie wird
        hier nur herausgereicht. Eine neue zu ziehen hiesse: Am Tor steht
        etwas anderes als eben noch im Laufen. */
-    const frage = vorgegeben
-        || (wdh && LudiReview.laeuft(wdh) ? LudiReview.naechste(wdh)
-                                          : (spiel.vorschau || LudiFragen.naechste(zieher)));
+    const frage = spiel.vorschau || LudiFragen.naechste(zieher);
     spiel.vorschau = null;
     if (!frage) return false;
     const dauer = fensterFuer(frage);
@@ -934,15 +924,21 @@ function antworten(idx) {
        Fleiss, und wer seine Fehler nocheinmal durchgeht, hat ihn
        aufgebracht. */
     if (typeof LudiProgress !== 'undefined') {
-        if (LudiReview.zaehltInDenKasten(wdh) && frage.wort) {
+        if (frage.wort) {
             merkeTrophaeen(LudiProgress.recordVocabAttempt(frage.wort.latin, stimmt));
         }
         if (frage.kategorie) {
             merkeTrophaeen(LudiProgress.recordCategoryAttempt(frage.kategorie, stimmt));
         }
     }
-    if (!stimmt) LudiReview.merken(wdh, frage);
-    else LudiReview.treffer(wdh);
+    /* Gemerkt wird die Frage SAMT ihren vier Antworten - dieselben, die
+       danebengingen. Wer sie neu baute, stellte in der Wiederholung eine
+       andere Frage, womoeglich ohne die eine, auf die jemand hereinfiel. */
+    if (!stimmt) {
+        LudiNacharbeit.merken({ aufgabe: frage.zusatz, wort: frage.anzeige,
+                                 antworten: frage.antworten, richtig: frage.richtig,
+                                 kategorie: frage.kategorie });
+    }
 
     if (stimmt) {
         spiel.serie++;
@@ -955,19 +951,6 @@ function antworten(idx) {
     spiel.tor = null;
     spiel.vorschau = null;
     frageWeg();
-    /* IN DER WIEDERHOLUNG KOMMT DAS NAECHSTE TOR VON HIER, nicht aus der
-       Schleife: Dort sind beide Stellen mit `!LudiReview.laeuft(wdh)`
-       abgeriegelt, weil Issa waehrend der Wiederholung gar nicht laeuft.
-       Hier stand `if (wdhFertig()) beendeWiederholung()`, und wdhFertig()
-       fragte `LudiReview.offen(wdh)` - also `liste.length`, eine
-       KONSTANTE waehrend der Runde. Also wurde es niemals wahr, und nach
-       genau EINER Wiederholungsfrage stand das Spiel still: kein Tor,
-       keine Strecke, kein Ende, kein Fehler. Dieselbe Klasse wie der
-       durchlaessige Boden in IssaJump - "fuehrt es irgendwohin?" hat
-       keiner gefragt. */
-    if (wdh && LudiReview.laeuft(wdh)) {
-        if (!torOeffnen()) beendeWiederholung();
-    }
 }
 
 // =====================================================================
@@ -998,9 +981,7 @@ function schritt(jetzt) {
         }
     }
 
-    if (!wdh || !LudiReview.laeuft(wdh)) {
-        spiel.strecke += spiel.v * dt;
-    }
+    spiel.strecke += spiel.v * dt;
 
     // Sprung
     if (!spiel.amBoden) {
@@ -1020,7 +1001,7 @@ function schritt(jetzt) {
        im Laufen. Es ist dieselbe Frage - sie wird hier gebaut und am Tor
        nur noch herausgereicht, sonst stuende am Tor etwas anderes als in
        der Vorschau. */
-    if (!spiel.tor && !spiel.vorschau && (!wdh || !LudiReview.laeuft(wdh))) {
+    if (!spiel.tor && !spiel.vorschau) {
         const naechstes = spiel.tore.find(t => !t.benutzt);
         if (naechstes && naechstes.m - spiel.strecke <= spiel.v * VORSCHAU + 3.0) {
             const frage = LudiFragen.naechste(zieher);
@@ -1028,7 +1009,7 @@ function schritt(jetzt) {
         }
     }
 
-    if (!spiel.tor && (!wdh || !LudiReview.laeuft(wdh))) {
+    if (!spiel.tor) {
         const t = spiel.tore.find(t => !t.benutzt && t.m - spiel.strecke <= 3.0);
         if (t) { t.benutzt = true; if (!torOeffnen()) { ende(); return; } }
     }
@@ -1053,7 +1034,7 @@ function schritt(jetzt) {
         }
     }
 
-    if (spiel.zeit >= LAUF_DAUER && (!wdh || !LudiReview.laeuft(wdh))) { ende(); return; }
+    if (spiel.zeit >= LAUF_DAUER) { ende(); return; }
 
     hudSetzen();
     zeichne();
@@ -1157,7 +1138,7 @@ function starten(gefiltert, stufen) {
         return;
     }
     zieher = LudiFragen.neu({ pool, maxLektion, antworten: 3 });
-    wdh = LudiReview.neu();
+    LudiNacharbeit.zuruecksetzen();
     neueTrophaeen = [];
     /* Und auch hier: Ein Taster, der eine Runde ueberlebt, hat nichts zu
        suchen. Verteidigung in der Tiefe - der eigentliche Riegel sind
@@ -1182,17 +1163,6 @@ function starten(gefiltert, stufen) {
     requestAnimationFrame(schritt);
 }
 
-function beendeWiederholung() {
-    LudiReview.beenden(wdh);
-    /* Die Runde im Spiel IST die Nacharbeit - wer sie durchgeht, hat seine
-       Fehler wiederholt, und der Riegel faellt. Das Quiz in nacharbeit.js
-       ist nur fuer den Fall da, dass jemand sie wegklickt. Sonst arbeitete
-       er dieselben Fragen zweimal nach. */
-    if (typeof LudiNacharbeit !== 'undefined') LudiNacharbeit.loeschen();
-    spiel.laeuft = false;
-    endbildZeigen(true);
-}
-
 function ende() {
     spiel.laeuft = false;
     spiel.tor = null;
@@ -1203,30 +1173,26 @@ function ende() {
        Zweig ist heute also unerreichbar - die Sperre steht da, damit das
        so bleibt. Dieselbe Ueberlegung wie bei Issas Hoehe. */
     let rekord = null;
-    if (typeof LudiProgress !== 'undefined' && !LudiReview.laeuft(wdh)) {
+    if (typeof LudiProgress !== 'undefined') {
         LudiProgress.saveGameResult('issacurrit', spiel.richtig, spiel.gesamt);
         rekord = LudiProgress.recordBest('issacurrit', 'strecke', Math.floor(spiel.strecke));
         merkeTrophaeen(rekord.unlock);
     }
-    /* Was danebenging, bleibt als Schuld liegen - bis es nachgearbeitet
-       ist, startet weder eine neue Runde noch ein anderes Spiel
-       (Entscheidung des Fachlehrers, Dezember 2026). Die Frage liegt in
-       genau der Form, die fragen.js ohnehin baut. */
+    endbildZeigen(rekord);
+
+    /* DIE WIEDERHOLUNGSRUNDE. Sie liegt ueber dem Endbild: Die Strecke
+       steht dahinter schon da, und wer das Quiz weggeklickt bekommt, sieht
+       sie danach. Ohne Fehler laeuft es durch und niemand merkt davon
+       etwas. Bis es gemacht ist, startet weder eine neue Runde noch ein
+       anderes Spiel. */
     if (typeof LudiNacharbeit !== 'undefined') {
-        LudiNacharbeit.hinterlegen('issacurrit', 'Issa currit',
-            LudiReview.gemerkte(wdh).map(function (f) {
-                return { aufgabe: f.zusatz, wort: f.anzeige,
-                         antworten: f.antworten, richtig: f.richtig };
-            }));
+        LudiNacharbeit.starten('issacurrit', 'Issa currit');
     }
-    endbildZeigen(false, rekord);
 }
 
-function endbildZeigen(nachWdh, rekord) {
-    const offen = LudiReview.anzahl(wdh);
+function endbildZeigen(rekord) {
     document.getElementById('ende-titel').innerText =
-        nachWdh ? 'Wiederholung geschafft'
-                : (spiel.herzen <= 0 ? 'Keine Herzen mehr' : 'Zeit abgelaufen');
+        spiel.herzen <= 0 ? 'Keine Herzen mehr' : 'Zeit abgelaufen';
 
     const best = (typeof LudiProgress !== 'undefined')
         ? LudiProgress.getBest('issacurrit', 'strecke') : 0;
@@ -1262,24 +1228,7 @@ function endbildZeigen(nachWdh, rekord) {
         });
     }
 
-    const knopf = document.getElementById('knopf-wdh');
-    if (!nachWdh && offen > 0) {
-        knopf.style.display = '';
-        knopf.innerText = LudiReview.knopfText(wdh, 'Frage', 'Fragen');
-    } else {
-        knopf.style.display = 'none';
-    }
     document.getElementById('endbild').classList.remove('weg');
-}
-
-function wiederholungStarten() {
-    const erste = LudiReview.start(wdh);
-    document.getElementById('endbild').classList.add('weg');
-    spiel.laeuft = true;
-    spiel.tor = null;
-    letzteZeit = performance.now();
-    requestAnimationFrame(schritt);
-    if (!torOeffnen(erste)) beendeWiederholung();
 }
 
 // =====================================================================
@@ -1311,7 +1260,6 @@ function aufbauen() {
 
     document.getElementById('knopf-start').addEventListener('click', lektionsauswahl);
     document.getElementById('knopf-nochmal').addEventListener('click', lektionsauswahl);
-    document.getElementById('knopf-wdh').addEventListener('click', wiederholungStarten);
 
     window.addEventListener('resize', () => { masseSetzen(); if (!spiel.laeuft) zeichne(); });
     window.addEventListener('orientationchange', () => setTimeout(() => {
@@ -1324,7 +1272,7 @@ aufbauen();
    VERHALTEN pruefen koennen statt am Quelltext. */
 window.IssaCurrit = {
     spiel, starten, schritt, springen, duckenAn, duckenAus, trifft, baueVoraus,
-    kastenHoehe, lektionsauswahl, wiederholungStarten, eingabeVergessen,
+    kastenHoehe, lektionsauswahl, eingabeVergessen,
     fensterFuer, antworten, ende, masseSetzen, zeichne, torOeffnen,
     konstanten: {
         TREFFER_LAUF, TREFFER_DUCK, TREFFER_BREIT, DURCHFAHRT,
@@ -1336,8 +1284,7 @@ window.IssaCurrit = {
         FENSTER_MIN, FENSTER_MAX, DENKZEIT, DENKZEIT_SONST, LESETEMPO
     },
     zustand: () => ({ F, bandB, bandH }),
-    zieherSetzen: z => { zieher = z; },
-    wdhHolen: () => wdh
+    zieherSetzen: z => { zieher = z; }
 };
 
 })();

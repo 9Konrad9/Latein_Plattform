@@ -258,7 +258,6 @@
         <h1 class="seiten-titel" style="font-size: 3rem; margin-bottom: 20px; text-transform: none;" id="end-title">Roma erreicht!</h1>
         <p style="font-size: 1.3rem; max-width: 600px; line-height: 1.5; margin-bottom: 15px; padding: 0 20px;" id="end-msg"></p>
         <p id="box-summary" style="font-size: 1rem; color: var(--ink-soft); margin-bottom: 15px;"></p>
-        <button class="btn-main wiederholen" id="btn-review" style="display: none;">📚 Fehler wiederholen</button>
         <button class="btn-main" onclick="location.reload()">Neue Reise starten</button>
         <a href="index.html" class="btn-main zweitrangig">Zurück zur Übersicht</a>
     </div>
@@ -267,7 +266,6 @@
     <script src="zoomsperre.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -309,7 +307,6 @@
         let currentAdvKey = null;       // im Ablativ-Modus: welche Funktion ist gesucht?
         let advReihum = 0;              // reihum über die Funktionen, damit keine untergeht
 
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
         window.onload = function() {
             document.getElementById('btn-start-game').addEventListener('click', () => promptLessonsAndStart('satzglied'));
@@ -324,7 +321,6 @@
             document.getElementById('btn-attr').onclick = () => checkAnswer("attr");
             document.getElementById('btn-abl').onclick = () => checkAnswer("abl");
             document.getElementById('btn-adv').onclick = () => checkAnswer("adv");
-            document.getElementById('btn-review').addEventListener('click', startReview);
         };
 
         function promptLessonsAndStart(gewaehlterModus) {
@@ -380,7 +376,7 @@
 
             correctCount = 0;
             currentRoundIdx = 0;
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('end-screen').style.display = 'none';
@@ -522,9 +518,8 @@
             currentExplanation = round.explanation;
             currentTrackLemma = round.trackLemma;
 
-            document.getElementById('task-instruction').innerText = LudiReview.laeuft(wdh)
-                ? `Wiederholung ${LudiReview.fortschritt(wdh).nummer} von ${LudiReview.fortschritt(wdh).gesamt}`
-                : (modus === 'ablativ'
+            document.getElementById('task-instruction').innerText =
+                (modus === 'ablativ'
                     ? `Satz ${currentRoundIdx + 1} von ${totalRounds} - welche Frage beantwortet das markierte Wort?`
                     : `Satz ${currentRoundIdx + 1} von ${totalRounds} - bestimme das markierte Satzglied!`);
 
@@ -553,8 +548,7 @@
             const isCorrect = modus === 'ablativ'
                 ? (chosenRole === currentAdvKey)
                 : (chosenRole === currentTargetRole);
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
-            if (!LudiReview.laeuft(wdh)) LudiProgress.recordVocabAttempt(currentTrackLemma, isCorrect);
+            LudiProgress.recordVocabAttempt(currentTrackLemma, isCorrect);
 
             // Achievement-Kategorie ist das abgefragte Satzglied selbst.
             // Der Zaehler laeuft in der Wiederholung weiter - Absicht, kein Vergessen:
@@ -562,11 +556,35 @@
             const unlock = LudiProgress.recordCategoryAttempt(ROLE_CATEGORY[currentTargetRole], isCorrect);
             if (unlock) AchievementToast.show(unlock);
 
-            if (LudiReview.laeuft(wdh)) {
-                if (isCorrect) LudiReview.treffer(wdh);
-            } else {
-                if (isCorrect) { correctCount++; updateWagon(); }
-                else { LudiReview.merken(wdh, { words: currentWords, targetIdx: currentTargetIdx, role: currentTargetRole, explanation: currentExplanation, trackLemma: currentTrackLemma }); }
+            if (isCorrect) { correctCount++; updateWagon(); }
+            else {
+                /* Gemerkt wird die Frage SAMT den Knoepfen, die wirklich
+                   dastanden - und zwar nur den SICHTBAREN: Die Knopfreihe
+                   ist nach Lektionen gestaffelt, und in der Wiederholung
+                   stuenden sonst Satzglieder zur Wahl, die eine 7. Klasse
+                   nie gesehen hat. */
+                const sichtbar = modus === 'ablativ'
+                    ? [].slice.call(document.querySelectorAll('#abl-grid [data-adv]'))
+                        .filter(b => b.style.display !== 'none')
+                        .map(b => ({ schluessel: b.getAttribute('data-adv'), text: b.textContent.trim() }))
+                    : ['sub','praed','obj','dat','attr','abl','adv']
+                        .map(k => ({ schluessel: k, el: document.getElementById('btn-' + k) }))
+                        .filter(x => x.el && x.el.style.display !== 'none')
+                        .map(x => ({ schluessel: x.schluessel, text: x.el.textContent.trim() }));
+                const zielSchluessel = modus === 'ablativ' ? currentAdvKey : currentTargetRole;
+                const texte = sichtbar.map(x => x.text);
+                const markiert = currentWords
+                    .map((w, i) => i === currentTargetIdx ? '[' + w.w.toLowerCase() + ']' : w.w.toLowerCase())
+                    .join(' ');
+                LudiNacharbeit.merken({
+                    aufgabe: modus === 'ablativ'
+                        ? 'Welche Frage beantwortet das markierte Wort?'
+                        : 'Welches Satzglied ist das markierte Wort?',
+                    wort: markiert,
+                    antworten: texte,
+                    richtig: sichtbar.findIndex(x => x.schluessel === zielSchluessel),
+                    kategorie: ROLE_CATEGORY[currentTargetRole]
+                });
             }
 
             // Artikel steht mit im Namen, weil die Rollen unterschiedliche Genera haben.
@@ -613,16 +631,6 @@
         function closeModal() {
             document.getElementById('feedback-modal').style.display = 'none';
 
-            if (LudiReview.laeuft(wdh)) {
-                const naechsteRunde = LudiReview.naechste(wdh);
-                if (naechsteRunde) {
-                    nextQuestion(naechsteRunde);
-                } else {
-                    endReview();
-                }
-                return;
-            }
-
             currentRoundIdx++;
             if (currentRoundIdx < totalRounds) {
                 nextQuestion();
@@ -644,34 +652,12 @@
             document.getElementById('box-summary').innerText =
                 `Dein Vokabelkasten (${nounPool.length + verbPool.length} Wörter in dieser Auswahl): 🔴 ${summary.red}  🟡 ${summary.yellow}  🟢 ${summary.green}`;
 
-            const reviewBtn = document.getElementById('btn-review');
-            if (LudiReview.anzahl(wdh) > 0) {
-                reviewBtn.style.display = 'inline-block';
-                reviewBtn.innerText = `📚 ${LudiReview.anzahl(wdh)} falsche Antwort(en) wiederholen`;
-            } else {
-                reviewBtn.style.display = 'none';
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('viaromana', 'Via Rōmāna');
             }
         }
 
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            document.getElementById('end-screen').style.display = 'none';
-            document.getElementById('game-area').style.display = 'flex';
-
-            nextQuestion(ersteRunde);
-        }
-
-        function endReview() {
-            const bilanz = LudiReview.beenden(wdh);
-            document.getElementById('game-area').style.display = 'none';
-            document.getElementById('end-screen').style.display = 'flex';
-            document.getElementById('btn-review').style.display = 'none';
-            document.getElementById('box-summary').innerText = '';
-
-            document.getElementById('end-title').innerText = "Wiederholung geschafft!";
-            document.getElementById('end-msg').innerHTML = `Du hast alle <strong>${bilanz.gesamt}</strong> zuvor falschen Sätze nochmal analysiert und dabei <strong>${bilanz.richtig}</strong> davon jetzt richtig bestimmt.`;
-        }
     </script>
 </body>
 </html>

@@ -8,7 +8,6 @@
     <script src="zoomsperre.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="bedeutung.js"></script>
     <!-- achievementToast.js ist hier BEWUSST nicht eingebunden: Das Duell
          verbucht keine Kategorien mehr, es kann also gar keine Trophaee
@@ -222,7 +221,6 @@
         <div class="end-title" id="end-winner-text">SIEG!</div>
         <p style="font-size: 1.2rem; margin-bottom: 20px;">Die Arena erzittert vor eurem Ruhm.</p>
         <p id="end-extra" style="font-size: 1.05rem; max-width: 520px; line-height: 1.6; margin-bottom: 20px;"></p>
-        <button class="end-btn wiederholen" style="display:none;" id="btn-review">📚 Fehler wiederholen</button>
         <br>
         <button class="end-btn" id="btn-restart">Nächstes Duell</button>
         <br>
@@ -249,7 +247,6 @@
            Gemerkt wird die ganze Frage, nicht nur das Wort: Zu einem Wort baut
            nextRound() je nach Zufall eine Bedeutungs-, Formen- oder
            Klassenfrage, und wiederholt werden soll die, die danebenging. */
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
         let countdownInterval = null;
         let activePool = [];
@@ -425,7 +422,6 @@
 
         window.onload = function() {
             passeAnGeraet();
-            document.getElementById('btn-review').addEventListener('click', startReview);
             document.getElementById('btn-restart').addEventListener('click', promptLessonsAndStart);
             for(let i=0; i<4; i++) {
                 document.getElementById(`p1-opt${i}`).addEventListener('click', function() { playerClick(1, i); });
@@ -457,8 +453,7 @@
                 return;
             }
             hp = { p1: 5, p2: 5 };
-            LudiReview.zuruecksetzen(wdh);
-            document.getElementById('btn-review').style.display = 'none';
+            LudiNacharbeit.zuruecksetzen();
             document.getElementById('end-overlay').style.display = 'none';
             document.getElementById('player1').classList.remove("flash-correct", "flash-wrong");
             document.getElementById('player2').classList.remove("flash-correct", "flash-wrong");
@@ -493,29 +488,6 @@
                     nextRound();
                 }
             }, 1000);
-        }
-
-        /* Feste zweite Runde: EIN Durchgang durch die Fehler, ohne Herzen,
-           ohne Countdown. Wer zuerst tippt, antwortet - wie im Duell. */
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            if (countdownInterval) clearInterval(countdownInterval);
-            ["p1", "p2"].forEach(p => document.getElementById(`${p}-countdown`).style.display = "none");
-            document.getElementById('end-overlay').style.display = 'none';
-
-            nextRound(ersteRunde);
-        }
-
-        function endReview() {
-            const bilanz = LudiReview.beenden(wdh);
-            lockAllButtons(true);
-
-            document.getElementById('btn-review').style.display = 'none';
-            document.getElementById('end-winner-text').innerText = "📚 WIEDERHOLUNG GESCHAFFT!";
-            document.getElementById('end-extra').innerHTML =
-                `Ihr habt alle <strong>${bilanz.gesamt}</strong> zuvor verpatzten Fragen nochmal gesehen und dabei <strong>${bilanz.richtig}</strong> davon jetzt getroffen.<br>Was wieder daneben ging, bleibt im Vokabelkasten auf Rot.`;
-            document.getElementById('end-overlay').style.display = "flex";
         }
 
         function translateType(type) {
@@ -723,22 +695,36 @@
                Besitzerin verbucht nichts - wie Memoria und das Bingo, die
                progress.js gar nicht erst einbinden.
 
-               WAS BLEIBT: die Wiederholungsrunde (LudiReview merkt sich, was
-               danebenging - das gehoert der Runde, nicht einer Person) und
+               WAS BLEIBT: die Wiederholungsrunde (nacharbeit.js merkt sich,
+               was danebenging - das gehoert der Runde, nicht einer Person) und
                ein Vermerk am Matchende, dass dieses Spiel gespielt wurde
                (markiereGespielt, fuer "Weitgereist"). */
-            if (!isCorrect && !LudiReview.laeuft(wdh)) LudiReview.merken(wdh, { item: currentDuelItem, qType: currentQType });
-            if (isCorrect && LudiReview.laeuft(wdh)) LudiReview.treffer(wdh);
+            if (!isCorrect) {
+                /* Gemerkt wird die Frage SAMT ihren vier Antworten.
+                   OHNE `kategorie`, und das ist Absicht: Das Duell verbucht
+                   seit November 2026 NICHTS - keinen Vokabelkasten, keine
+                   Kategorie-Zaehler -, weil je Frage nur die schnellere der
+                   beiden Personen antwortet. Die Wiederholungsrunde darf
+                   diese Entscheidung nicht durch die Hintertuer aufheben. */
+                const texte = [];
+                for (let i = 0; i < 4; i++) texte.push(document.getElementById('p1-opt' + i).innerText);
+                LudiNacharbeit.merken({
+                    aufgabe: document.getElementById('p1-qtext').innerText,
+                    wort: '',
+                    antworten: texte,
+                    richtig: texte.indexOf(currentCorrectAnswer)
+                });
+            }
 
             let winnerZone = playerNum === 1 ? "player1" : "player2";
 
             if (isCorrect) {
                 // Im Duell kostet die Antwort Herzen - in der Wiederholung nicht,
                 // das Duell ist da entschieden.
-                if (!LudiReview.laeuft(wdh)) { if (playerNum === 1) hp.p2--; else hp.p1--; }
+                if (playerNum === 1) hp.p2--; else hp.p1--;
                 document.getElementById(winnerZone).classList.add("flash-correct");
             } else {
-                if (!LudiReview.laeuft(wdh)) { if (playerNum === 1) hp.p1--; else hp.p2--; }
+                if (playerNum === 1) hp.p1--; else hp.p2--;
                 document.getElementById(winnerZone).classList.add("flash-wrong");
             }
 
@@ -748,13 +734,7 @@
                 document.getElementById("player1").classList.remove("flash-correct", "flash-wrong");
                 document.getElementById("player2").classList.remove("flash-correct", "flash-wrong");
 
-                if (LudiReview.laeuft(wdh)) {
-                    const naechsteRunde = LudiReview.naechste(wdh);
-                    // Ohne Countdown: Das Duell ist entschieden, hier geht es
-                    // ums Nachschauen, nicht um Schnelligkeit.
-                    if (naechsteRunde) nextRound(naechsteRunde);
-                    else endReview();
-                } else if (hp.p1 <= 0 || hp.p2 <= 0) endMatch();
+                if (hp.p1 <= 0 || hp.p2 <= 0) endMatch();
                 else startCountdown();
             }, 1200);
         }
@@ -772,10 +752,12 @@
             const overlay = document.getElementById('end-overlay');
             const winText = document.getElementById('end-winner-text');
 
-            const reviewBtn = document.getElementById('btn-review');
-            reviewBtn.style.display = LudiReview.anzahl(wdh) ? 'inline-block' : 'none';
-            if (LudiReview.anzahl(wdh)) reviewBtn.innerText =
-                `📚 ${LudiReview.anzahl(wdh)} ${LudiReview.anzahl(wdh) === 1 ? 'Frage' : 'Fragen'} wiederholen`;
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. Ohne Fehler laeuft
+               sie durch. Die beiden gehen sie gemeinsam durch - dort gibt es
+               keinen Wettlauf, an dem die Verbuchungsentscheidung haengt. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('duell', 'Gladiatoren-Duell');
+            }
 
             overlay.style.display = "flex";
 

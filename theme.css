@@ -196,8 +196,6 @@ body {
      .zweitrangig - der stille Knopf daneben ("Zurück zum Menü"). Stand in
                     sieben Spielen als style-Attribut und in IssaJump als
                     eigene Klasse .small-btn.
-     .wiederholen - "Fehler wiederholen" am Rundenende. Stand in vier Spielen
-                    als Inline-Stil, in Arcus gar nicht.
 
    WICHTIG: Wer diese Flächen in einer Spieldatei überschreibt, muss
    `background-color:` schreiben, nicht die Kurzschreibweise `background:`
@@ -253,15 +251,11 @@ body {
     padding: 8px 20px;
     box-shadow: none;
 }
-/* kontrast-ok: 6,34 - Weiß auf --falsch (#b03030), gemessen. */
-.wiederholen {
-    background-color: var(--falsch);
-    background-image: none;
-    border-color: #7d2020;
-    color: #fff;
-    font-size: 1.1rem;
-    padding: 10px 25px;
-}
+/* .wiederholen ist im Dezember 2026 weggefallen: Den Knopf "Fehler
+   wiederholen" gibt es nicht mehr, die Wiederholungsrunde meldet sich von
+   selbst (nacharbeit.js). Eine Regel, die kein HTML mehr benutzt, sieht
+   aus, als wäre die Sache geregelt - pruefe-theme.js meldet sie deshalb
+   (Regel 7), und genau so ist sie hier aufgefallen. */
 
 /* Aufhellen statt Farbwechsel: Unter der Porphyr-Textur wäre eine andere
    Hintergrundfarbe unsichtbar, und die Kurzschreibweise `background:` würde

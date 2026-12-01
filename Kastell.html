@@ -8,7 +8,6 @@
     <script src="fehlerbanner.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -209,7 +208,6 @@
             <h2 id="end-title" style="font-size: 2.2rem; color: var(--pompeji); font-family: var(--font-display); margin-bottom: 20px;">SIEG!</h2>
             <p id="end-msg" style="margin: 20px 0; font-size: 1.2rem; line-height: 1.6;"></p>
             <p id="box-summary" style="margin: 10px 0 20px; font-size: 1rem; color: var(--ink-soft);"></p>
-            <button class="start-btn wiederholen" style="display:none; margin-bottom:12px;" id="btn-review">📚 Fehler wiederholen</button>
             <br>
             <button class="start-btn" style="font-size:1.1rem; padding:12px 30px;" id="btn-restart">Neue Kohorte abwehren</button>
             <br>
@@ -243,7 +241,6 @@
         let maxSelectedLesson = 0; // höchste gewählte Lektion, für die Tempus-Freischaltung im Verb-Modus
 
         // Wiederholungsrunde für falsch beantwortete Fragen
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
         function promptLessonsAndStart(mode) {
             if (mode) gameMode = mode;
@@ -264,7 +261,6 @@
             document.getElementById('btn-start-passiv').addEventListener('click', function() { promptLessonsAndStart('passiv'); });
             document.getElementById('btn-next-wave').addEventListener('click', loadNextWave);
             document.getElementById('btn-restart').addEventListener('click', function() { promptLessonsAndStart(); });
-            document.getElementById('btn-review').addEventListener('click', startReview);
             
             for(let i=0; i<4; i++) {
                 document.getElementById('shield' + i).addEventListener('click', function() {
@@ -628,7 +624,7 @@
 
             currentWaveIdx = 0;
             wallHealth = 100;
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
             document.getElementById('wall-health').style.width = '100%';
             document.getElementById('wall-health').parentElement.style.display = 'block';
             
@@ -681,9 +677,7 @@
             stone.style.animation = '';
 
             const colorIdx = LudiProgress.getBoxColor(currentTargetObj.latin);
-            const waveLabel = LudiReview.laeuft(wdh)
-                ? `Wiederholung ${LudiReview.fortschritt(wdh).nummer} von ${LudiReview.fortschritt(wdh).gesamt}`
-                : `Welle ${currentWaveIdx + 1} von ${totalWaves}`;
+            const waveLabel = `Welle ${currentWaveIdx + 1} von ${totalWaves}`;
             document.getElementById('target-clue').innerText =
                 `${waveLabel} — Grundform: ${currentTargetObj.latin} ${ampelIcons[colorIdx]}`;
 
@@ -713,7 +707,7 @@
             fbBox.style.display = 'flex';
 
             // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
-            if (!LudiReview.laeuft(wdh)) LudiProgress.recordVocabAttempt(currentTargetObj.latin, isCorrect);
+            LudiProgress.recordVocabAttempt(currentTargetObj.latin, isCorrect);
             const wordTypeLabel = gameMode === 'noun' ? 'des Substantivs' : 'des Verbs';
             // Kasus-Namen sind im Deutschen maskulin ("der Nominativ"), Person ist feminin ("die 1. Person")
             const article = gameMode === 'noun' ? 'der' : 'die';
@@ -741,15 +735,21 @@
                 : '';
 
             if (isCorrect) {
-                if (LudiReview.laeuft(wdh)) LudiReview.treffer(wdh);
                 selectedBtn.classList.add('correct');
                 fbTitle.innerText = "🛡️ ABGEWEHRT!";
                 fbTitle.style.color = "#4CAF50";
                 fbText.innerHTML = `Hervorragend! Die Form stammt von <strong>${currentTargetObj.latin}</strong> (${currentTargetObj.meaning}).<br><br>Das ist korrekt ${article} <strong>${currentCorrectAnswer}</strong>.${auchSatz}`;
             } else {
-                if (!LudiReview.laeuft(wdh)) {
-                    LudiReview.merken(wdh, { targetObj: currentTargetObj, round: currentRound });
-                }
+                /* Gemerkt wird die Frage SAMT den vier Schilden - dieselben,
+                   zwischen denen es schiefging. Neu gebaut kaemen in der
+                   Wiederholung andere Formen daneben zu stehen. */
+                LudiNacharbeit.merken({
+                    aufgabe: 'Grundform: ' + currentTargetObj.latin,
+                    wort: currentRound.targetForm,
+                    antworten: currentRound.options.slice(),
+                    richtig: currentRound.options.indexOf(currentCorrectAnswer),
+                    kategorie: category
+                });
                 selectedBtn.classList.add('wrong');
                 for(let i = 0; i < 4; i++) {
                     if(document.getElementById('shield' + i).textContent === currentCorrectAnswer) {
@@ -757,11 +757,9 @@
                     }
                 }
                 
-                if (!LudiReview.laeuft(wdh)) {
-                    wallHealth -= 20;
-                    if (wallHealth < 0) wallHealth = 0;
-                    document.getElementById('wall-health').style.width = wallHealth + '%';
-                }
+                wallHealth -= 20;
+                if (wallHealth < 0) wallHealth = 0;
+                document.getElementById('wall-health').style.width = wallHealth + '%';
 
                 fbTitle.innerText = "💥 TREFFER!";
                 fbTitle.style.color = "#F44336";
@@ -770,16 +768,6 @@
         }
 
         function loadNextWave() {
-            if (LudiReview.laeuft(wdh)) {
-                const naechsteRunde = LudiReview.naechste(wdh);
-                if (naechsteRunde) {
-                    showWave(naechsteRunde);
-                } else {
-                    endReview();
-                }
-                return;
-            }
-
             currentWaveIdx++;
             if (wallHealth <= 0) {
                 endGame(false);
@@ -788,33 +776,6 @@
             } else {
                 endGame(true);
             }
-        }
-
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            document.getElementById('end-box').style.display = 'none';
-            document.getElementById('combat-box').style.display = 'flex';
-            document.getElementById('wall-health').parentElement.style.display = 'none'; // Mauerstärke spielt in der Wiederholung keine Rolle
-
-            showWave(ersteRunde);
-        }
-
-        function endReview() {
-            document.getElementById('combat-box').style.display = 'none';
-            document.getElementById('feedback-box').style.display = 'none';
-            const bilanz = LudiReview.beenden(wdh);
-
-            const endBox = document.getElementById('end-box');
-            const title = document.getElementById('end-title');
-            const msg = document.getElementById('end-msg');
-            endBox.style.display = 'block';
-            document.getElementById('btn-review').style.display = 'none';
-            document.getElementById('box-summary').innerText = '';
-
-            title.innerText = "📚 WIEDERHOLUNG GESCHAFFT!";
-            title.style.color = "var(--pompeji)";
-            msg.innerHTML = `Du hast alle <strong>${bilanz.gesamt}</strong> zuvor falschen Formen nochmal geübt und dabei <strong>${bilanz.richtig}</strong> davon jetzt richtig beantwortet.<br><br>Was diesmal wieder falsch war, bleibt in deinem persönlichen Vokabelkasten auf Rot und kommt beim nächsten Spiel automatisch häufiger dran.`;
         }
 
         function endGame(isVictory) {
@@ -845,12 +806,10 @@
             document.getElementById('box-summary').innerText =
                 `Dein Vokabelkasten (${targetPool.length} ${wordTypeGen} in dieser Auswahl): 🔴 ${summary.red}  🟡 ${summary.yellow}  🟢 ${summary.green}`;
 
-            const reviewBtn = document.getElementById('btn-review');
-            if (LudiReview.anzahl(wdh) > 0) {
-                reviewBtn.style.display = 'inline-block';
-                reviewBtn.innerText = `📚 ${LudiReview.anzahl(wdh)} falsche Antwort(en) wiederholen`;
-            } else {
-                reviewBtn.style.display = 'none';
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. Ohne Fehler laeuft
+               sie durch; sonst steht sie da, bis sie gemacht ist. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('kastell', 'Formen-Kastell');
             }
         }
     </script>

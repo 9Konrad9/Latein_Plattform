@@ -190,19 +190,66 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     Kommentare müssen vor solchen Proben raus; derselbe Fehler steckte in
     `test-silentium.js` bei der Suche nach `MediaRecorder`.
 - `achievementToast.js` – Popup-Benachrichtigung bei neu freigeschalteten Achievements.
-- `review.js` – die Wiederholungsrunde am Rundenende (`LudiReview`). Führt Buch darüber,
-  was danebenging, was noch aussteht und wie viel davon beim zweiten Mal saß. **Der
-  gemerkte Gegenstand ist für das Modul undurchsichtig** – es reicht ihn nur durch, und
-  genau deshalb funktioniert es, obwohl die Spiele Verschiedenes merken (eine Vokabel,
-  eine ganze Runde, eine Frage samt Fragetyp). Was NICHT dort liegt: wie eine Frage
-  aussieht, wie sie wieder gestellt wird, und was während der Wiederholung ruht.
+- **`review.js` IST IM DEZEMBER 2026 WEGGEFALLEN.** Es führte Buch über eine zweite
+  Runde IM Spiel: was aussteht, wie weit sie ist, wie viel beim zweiten Mal saß, und die
+  Regel, dass sie sich nicht selbst füttern darf. Seit es nur noch EINE
+  Wiederholungsrunde gibt – das Quiz in `nacharbeit.js` – ist davon nichts übrig:
+  `merken` war ein `push` in ein Array. **Ein Modul, dessen Grund weggefallen ist,
+  bleibt sonst als Attrappe stehen und sieht aus, als wäre dort noch etwas geregelt.**
+  Die Buchführung der laufenden Runde (`zuruecksetzen`, `merken`, `anzahl`) steht jetzt
+  in `nacharbeit.js`.
 - `nacharbeit.js` – **der Riegel: erst die Fehler, dann das nächste Spiel** (Dezember 2026,
   Entscheidung des Fachlehrers: „Bevor die falschen Antworten nicht wiederholt sind – und zwar
   in Form eines Multiplechoice-Quiz, kann keine neue Runde oder ein anderes Spiel gestartet
   werden. Die Kinder sollen spielen dürfen, aber das Lernen darf nicht in den Hintergrund
   treten.").
-  `LudiNacharbeit.hinterlegen(spielId, titel, fragen)` legt am Rundenende ab, was danebenging;
-  `offen()`, `loeschen()`, `zeigen(fertig)`.
+  Die API: `merken(frage)` während der Runde, `starten(spielId, titel)` am Rundenende,
+  dazu `zuruecksetzen()`, `anzahl()`, `offen()`, `loeschen()`, `zeigen(fertig)`.
+  Eine Frage ist `{ aufgabe, wort, antworten[], richtig, kategorie?, hinweis? }`.
+  - **SIE IST DIE EINZIGE WIEDERHOLUNGSRUNDE** (Dezember 2026, zweite Entscheidung des
+    Fachlehrers, gleich nach der ersten): „Es soll keine zweite Wiederholungsrunde
+    werden, sondern die erste ersetzen bzw. überhaupt eine hinzufügen. Also jedes Spiel
+    sollte – wenn möglich – eine Wiederholungsrunde haben."
+    Gebaut war zuerst das Gegenteil: Die Runde im Spiel blieb der angenehme Weg und
+    löschte die Schuld, das Quiz war der Riegel für den, der sie wegklickt. Das waren
+    **zwei Wiederholungen hintereinander** – genau das, was nicht sein sollte.
+    Jetzt ruft jedes Spiel am Rundenende `LudiNacharbeit.starten(id, titel)`; ohne Fehler
+    läuft es durch und niemand merkt davon etwas. **Zwölf Spiele haben sie**, die Runde
+    im Spiel ist überall ausgebaut.
+  - **GEMERKT WIRD DIE FRAGE, WIE SIE AUF DEM SCHIRM STAND**, nicht das Wort, aus dem sie
+    gebaut war. Elf Spiele merkten sich ihre Quelldaten (eine Vokabel, eine ganze Runde,
+    einen Satz), und die vier Antworten entstanden erst beim Anzeigen neu – in der
+    Wiederholung stünden dann ANDERE Antwortmöglichkeiten da, womöglich ohne die eine,
+    auf die jemand hereingefallen ist. `test-wiederholung.js` vergleicht die Knöpfe
+    Zeichen für Zeichen mit der gemerkten Frage.
+  - **DREI SPIELE BRAUCHTEN EINE ENTSCHEIDUNG, nicht nur eine Umstellung:**
+    - **Pendel, Arcus und ViaRomana** fragen „Welches Wort ist das Subjekt / das Partizip
+      / das markierte Satzglied?" mit dem Satz als Gegenstand. Gemerkt wird dort **am
+      Fehler**, nicht am Rundenende: WELCHER Schritt danebenging, weiß man dort nicht
+      mehr – und genau das ist die Frage. Nur der erste Fehler je Schritt, sonst merkt
+      wildes Klicken denselben Schritt mehrfach.
+    - **Die falschen Antworten kommen aus Wörtern mit ANDERER Rolle.** Bei einem
+      mehrteiligen Satzglied wären sonst zwei Knöpfe richtig und einer davon falsch
+      gewertet.
+    - **Scrīnium** zieht seine Distraktoren nur aus Fächern, die NICHT passen. Eine Form
+      gehört oft in zwei (Dativ UND Ablativ); stünde die zweite Lesart als falsche
+      Antwort daneben, wäre sie falsch gewertet – **genau der Fehler, den `bedeutung.js`
+      behoben hat.** Im Browser nachgesehen: Bei *silentiīs* steht der Ablativ gar nicht
+      zur Wahl.
+    - **Das Duell trägt bewusst KEINE `kategorie`** an seinen Fragen. Es verbucht seit
+      November 2026 nichts, weil je Frage nur die schnellere der beiden Personen
+      antwortet – die Wiederholungsrunde darf das nicht durch die Hintertür aufheben.
+  - **DIE BEIDEN ALTEN ENTSCHEIDUNGEN GELTEN UNVERÄNDERT, nur an neuer Stelle:** Der
+    **Vokabelkasten** bleibt draußen (wer ein Wort erst im zweiten Anlauf und mit der
+    Antwort noch im Kopf trifft, hat es nicht gekonnt), die **Kategorie-Zähler** laufen
+    weiter (Trophäen zählen Fleiß). Dafür trägt die Frage ihre `kategorie` mit; ohne sie
+    wäre die Entscheidung beim Umbau still verlorengegangen. Die Trophäe *Hartnäckig* ist
+    aus `review.js` mitgezogen.
+  - **`hinweis` ist das dritte Feld, und es ist im BROWSER entstanden.** Pronomina reichte
+    seinen ganzen Übersetzungssatz als `aufgabe` hinein – und die Aufgabenzeile steht in
+    Versalien und gesperrt, weil dort sonst „Ablativ Plural" steht. Auf dem Schirm waren
+    das **sechs Zeilen GROSSBUCHSTABEN**, unlesbar. jsdom konnte das nicht zeigen, es hat
+    kein Layout. `hinweis` steht klein und in normaler Schreibung unter dem Wort.
   - **WARUM NICHT IN `review.js`:** Dort liegt die Buchführung EINER Runde, im Speicher, und
     der gemerkte Gegenstand ist für das Modul undurchsichtig – genau deshalb trägt es zehn
     verschiedene Spiele. Hier geht es um eine Schuld, die das Spiel ÜBERLEBT und im
@@ -218,9 +265,6 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     jemand nicht herauskommt, weil er eine Form nicht weiß, wäre eine Falle – und die Kinder
     hätten recht, sich darüber zu ärgern. Eine falsche Antwort zeigt die richtige und kommt
     **zurück in die Schlange**: Eine Sperre, die man durch Raten auflöst, ist keine.
-  - **DIE RUNDE IM SPIEL BLEIBT DER ANGENEHME WEG.** Wer sie durchgeht, hat seine Fehler
-    wiederholt, und `beendeWiederholung()` löscht die Schuld. Das Quiz ist für den da, der sie
-    wegklickt – sonst arbeitete jemand dieselben Fragen zweimal nach.
   - **Die Fragen liegen in der Form, die `fragen.js` ohnehin baut**: `{ aufgabe, wort,
     antworten[], richtig }`. Unbrauchbares wird verworfen, nicht aufgefüllt – lieber keine
     Nacharbeit als eine, die niemand lösen kann. Zweites Hinterlegen **addiert**, sonst
@@ -242,14 +286,29 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     Schuld erzeugen können, über `promptLessonsAndStart` – nachgesehen, nicht angenommen, und
     am Verhalten festgenagelt. **Wer ein weiteres Spiel anhängt, prüft seinen Neustart-Knopf
     mit.**
-  - **Gebaut ist die Schuld-Erzeugung bisher NUR in Issa currit.** Der Riegel liegt dagegen
-    schon auf allen 18 Seiten – er kostet ja nichts, solange niemand etwas hinterlegt. Die
-    elf übrigen Spiele merken Verschiedenes (eine Vokabel, eine ganze Runde, einen Satz, einen
-    Fall); für die acht Multiple-Choice-Spiele ist die Übersetzung mechanisch, für Arcus,
-    Pendel und ViaRomana ist erst zu entscheiden, WAS dort die Frage ist („Welches Wort ist
-    das Subjekt?" mit dem Satz als Gegenstand wäre der naheliegende Zuschnitt).
-  - `test-nacharbeit.js` prüft sieben Dinge am Verhalten, `gegenprobe-nacharbeit.js` baut
-    **zehn** Schäden ein und findet alle – zwei davon sind die beiden echten Fehler von heute.
+  - **EIN ECHTER FEHLER BEIM AUSBAU, und er ist die Warnung für den nächsten:** Beim
+    Herausschneiden der alten Wiederholungsrunde aus `Duell.html` ist **`translateType`
+    mitgegangen** – die Funktion stand zwischen `startReview` und `nextRound`. Gefunden
+    hat das `test-wiederholung.js`, und zwar nur MANCHMAL: Das Duell würfelt den
+    Fragetyp, und `translateType` kommt nur in der Bedeutungsfrage vor. **Wer einen
+    Block zwischen zwei Marken herausschneidet, sieht nach, was noch darin stand.**
+    (Dieselbe Sorte Schaden hat im selben Durchgang in `IssaJump.html` das `*/` eines
+    Blockkommentars mitgenommen – dort fiel es sofort auf, weil die Datei nicht mehr
+    parste.)
+  - **Die Testlage nach dem Umbau:** `test-nacharbeit.js` prüft sieben Dinge am
+    Verhalten (Riegel, Quiz, Neustart-Knopf, Einbindung), `test-wiederholung.js` fährt
+    **alle zwölf Spiele** durch – falsch antworten, Runde beenden, nachsehen, was auf dem
+    Schirm steht – und `gegenprobe-nacharbeit.js` baut **elf** Schäden ein und findet
+    alle. Sie fährt dafür BEIDE Tests: Ein Schaden in einem einzelnen Spiel fällt dem
+    ersten gar nicht auf.
+  - **SIEBEN TESTS HINGEN AM ALTEN MECHANISMUS** und sind mitgezogen worden, nicht
+    weggeworfen: `test-antworten`, `test-achievements`, `test-arcus`, `test-issa`,
+    `test-issa-lauf`, `test-issacurrit`, `test-principia`, `test-scrinium`. Wo eine Probe
+    gegenstandslos wurde (Issas „die Wiederholung muss ENDEN", die Höhensperre, Scrīniums
+    „sie füttert sich nicht selbst"), steht an ihrer Stelle ein Absatz, der sagt WARUM sie
+    weg ist und WO die Frage jetzt gestellt wird. **Ein Test, der eine abgeschaffte Regel
+    festhält, ist schlimmer als keiner** – aber ein stillschweigend gelöschter Test ist
+    genauso schlimm.
 
 - **Der Caesar-Wortschatz** (Oktober 2026) steht in `vocabulary.js` unter **`lesson: 36` bis
   `43`** – eine Stufe je Kapitel von *Bellum Gallicum* I 1–8, hinter T1–T4. Sie schalten die
@@ -785,7 +844,9 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     `v * 0,7`. Doppelt bestraft – und vor allem nicht durchgerechnet: Die Wirtschaft ist
     darauf gebaut, dass die Strecke am Latein hängt. Ein Tempoabzug schöbe das Ausweichen
     zurück hinein.
-  - **`LudiReview.start()` LIEFERT DEN ERSTEN GEGENSTAND SELBST**, und `naechste()` zählt
+  - **ERLEDIGT mit dem Umbau im Dezember 2026** (es gibt keine Runde im Spiel mehr, also
+    auch keine zwei Zeiger). Die Lehre bleibt aufgeschrieben, weil die Fehlerart
+    wiederkommt: **`LudiReview.start()` LIEFERTE DEN ERSTEN GEGENSTAND SELBST**, und `naechste()` zählte
     den Zeiger **vorher** hoch. Wer gleich `naechste()` ruft, überspringt die erste
     Wiederholungsfrage – bei einer Ein-Wort-Liste endet die Runde sofort und ohne eine
     einzige Frage. Gefunden von `test-wiederholung.js`, nicht beim Lesen. **Wer das nächste
@@ -1112,7 +1173,9 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
       falschen Antworten stand und `v` dort schon auf `V_MIN` lag.
   - **Dabei gefunden: `test-wiederholung.js` führte seine Liste von Hand OHNE
     Vollständigkeitsprobe** – genau der Fehler, den `test-start.js` mit Memoria schon
-    hatte. Er prüft jetzt, dass jede Seite, die `review.js` einbindet, in der Liste steht.
+    hatte. Er prüft jetzt, dass jede Seite, die eine Wiederholungsrunde hat, in der
+    Liste steht (abgeleitet aus `LudiNacharbeit.starten(` – bis Dezember 2026 aus der
+    Einbindung von `review.js`).
     Die Probe fand sofort eine zweite, vorbestehende Lücke: **Scrīnium** stand auch nie
     drin. Es hat bewusst gar keinen Vokabelkasten (es gewichtet das Phänomen, nicht das
     Lemma), die Regel dieses Tests ist dort also gegenstandslos, und `test-scrinium.js`
@@ -2498,7 +2561,8 @@ erzeugten Sätze pro Lektionsgrenze nichts Verfrühtes enthalten.
   Schüler:innen gewünscht: Nach der letzten Frage nicht einfach zur Auswertung, sondern die
   danebengegangenen Vokabeln noch einmal durchgehen.
 
-  Die Buchführung liegt in `review.js`, nicht zehnmal in den Spielen. `progress.js` hält
+  Die Buchführung liegt an EINER Stelle, nicht zehnmal in den Spielen – bis Dezember
+  2026 in `review.js`, seitdem in `nacharbeit.js`. `progress.js` hält
   nur den dauerhaften Leitner-Kasten; `getWeakVocab()` ist etwas anderes, nämlich die
   dauerhaft schwachen Wörter über alle Sitzungen.
 
@@ -2508,16 +2572,18 @@ erzeugten Sätze pro Lektionsgrenze nichts Verfrühtes enthalten.
   wie eine Frage AUSSIEHT und wie sie wieder gestellt wird. Die Buchführung ist überall
   dieselbe, und für sie ist der gemerkte Gegenstand undurchsichtig.
 
-  **Was das strukturell bringt:** `LudiReview.merken()` tut nichts, solange die
-  Wiederholung läuft. Damit kann die zweite Runde sich nicht mehr selbst füttern – bisher
+  **Was das damals strukturell brachte** (die Runde im Spiel gibt es seit Dezember 2026
+  nicht mehr – siehe `nacharbeit.js`): `LudiReview.merken()` tat nichts, solange die
+  Wiederholung lief. Damit konnte die zweite Runde sich nicht selbst füttern – vorher
   war das eine Regel, die zehn Dateien einhalten mussten, indem jede ihr
   `missedItems.push` an `!isReviewMode` hängte. Eine davon zu vergessen hieße: eine
-  Runde, die nie endet. Ebenso sagt `zaehltInDenKasten()` an genau einer Stelle, was
-  der Fachlehrer entschieden hat.
+  Runde, die nie endet. **Heute kann das gar nicht mehr passieren**, weil die
+  Wiederholungsrunde kein Spielzustand mehr ist, sondern eine eigene Schicht.
 
   Eine Ausnahme gibt es: Issa hat ZWEI Zeiger, weil die Plattformen für die nächsten
   Wörter schon nachwachsen, während noch bei den unteren geantwortet wird. Der zweite
-  Zeiger gehört dem Spiel; `LudiReview.liste()` gibt ihm die Warteschlange lesend heraus.
+  Zeiger gehörte dem Spiel; `LudiReview.liste()` gab ihm die Warteschlange lesend heraus.
+  (Auch das ist mit dem Umbau weggefallen.)
   - **Entschieden (Fachlehrer):** Die Wiederholungsrunde zählt **nicht** in den Leitner-Kasten
     ein. Begründung: Sonst ginge der Fortschritt zu schnell – wer ein Wort erst im zweiten
     Anlauf und mit der Antwort noch im Kopf trifft, hat es nicht gekonnt.
@@ -2889,7 +2955,8 @@ erzeugten Sätze pro Lektionsgrenze nichts Verfrühtes enthalten.
       `recordVocabAttempt` (ein einzelnes Wort). **Der Name IST die Trophäen-Kennung**, es
       gibt also keine zweite Tabelle wie `BEST_ACHIEVEMENTS`, die abdriften könnte.
     - Die Zählstellen stehen dort, wo die Sache EINMAL vorkommt – heute ist das nur noch
-      `review.js` (jede Wiederholungsrunde endet dort, nicht in den zehn Spielen); die
+      `nacharbeit.js` (jede Wiederholungsrunde endet dort, nicht in den zwölf Spielen;
+      bis Dezember 2026 war es `review.js`); die
       beiden anderen, `Lernzeit.html` und `Quartett.html`, sind mit ihren Trophäen
       gegangen. `test-achievements.js` prüft, dass jede Marke ihre Stelle hat –
       eine Trophäe, die niemand füttert, bliebe für immer auf null.
@@ -3142,16 +3209,17 @@ erzeugten Sätze pro Lektionsgrenze nichts Verfrühtes enthalten.
       verliert eine Stufe. Sie anzuheben wäre gegen die Projektregel „nach unten rücken,
       nie nach oben" – wer heute genau zehn Gruppen hat, verlöre sonst den Triumph.
       Die Höchststufe ist damit mit zehn von zwölf Spielen zu holen.
-  - **EIN LECK BLEIBT, UND ZWAR BEWUSST: die Trophäe *Hartnäckig*.** `review.js` meldet sie
-    in `beenden()` – an der einen Stelle, an der jede Wiederholungsrunde endet, und
+  - **EIN LECK BLEIBT, UND ZWAR BEWUSST: die Trophäe *Hartnäckig*.** `nacharbeit.js`
+    meldet sie (bis Dezember 2026 tat es `review.js` in `beenden()`) – an der einen
+    Stelle, an der jede Wiederholungsrunde endet, und
     **spielblind**, was das tragende Prinzip des Moduls ist. Das Duell behält seine
     Wiederholungsrunde, füttert also weiter diese eine Trophäe.
     Entscheidung des Fachlehrers: **so lassen.** Die Sache ist vertretbar – *Hartnäckig*
     zählt nachgearbeitete Wörter, und nachgearbeitet haben die beiden sie wirklich,
     gemeinsam und in Ruhe: Die Wiederholungsrunde im Duell hat **keinen Countdown**, dort
-    gibt es den Wettlauf nicht, an dem die ganze Entscheidung hängt. Ein Ausschalten hätte
-    `LudiReview.neu({ zaehlt: false })` gekostet – machbar, ohne dem Modul zu sagen, WELCHES
-    Spiel es ist –, aber es gibt keinen Grund dafür. **Das steht hier, damit es als
+    gibt es den Wettlauf nicht, an dem die ganze Entscheidung hängt. Ein Ausschalten wäre
+    billig zu haben – machbar, ohne dem Modul zu sagen, WELCHES Spiel es ist –, aber es
+    gibt keinen Grund dafür. **Das steht hier, damit es als
     entschieden gilt und nicht als vergessen.**
   - Betroffen ist von alldem nur das Duell: Memoria, Bingo und Bomba haben **gar keine**
     Wiederholungsrunde.

@@ -7,7 +7,6 @@
     <script src="fehlerbanner.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -163,7 +162,6 @@
             <h2 id="end-title" style="font-size: 2.2rem; color: var(--pompeji); font-family: var(--font-display); margin-bottom: 15px;">GESCHAFFT!</h2>
             <p id="end-msg" style="margin: 10px 0; font-size: 1.15rem; line-height: 1.6;"></p>
             <p class="end-treasury-grid" id="box-summary"></p>
-            <button class="start-btn wiederholen" style="display:none; margin:15px 0 12px;" id="btn-review">📚 Fehler wiederholen</button>
             <br>
             <button class="start-btn" style="font-size:1.1rem; padding:12px 30px;" id="btn-restart">Neue Sätze</button>
             <br>
@@ -199,7 +197,6 @@
         let stepHadError = false;
         let foundSpanOrder = [];
 
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
         function promptLessonsAndStart() {
             if (typeof globalVocabularyPool === 'undefined') {
@@ -260,7 +257,7 @@
         function startGame() {
             roundIdx = 0;
             correctCount = 0;
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('end-box').style.display = 'none';
@@ -276,9 +273,8 @@
             stepHadError = false;
             foundSpanOrder = [];
 
-            document.getElementById('round-number').innerText = LudiReview.laeuft(wdh)
-                ? `WIEDERHOLUNG ${LudiReview.fortschritt(wdh).nummer} VON ${LudiReview.fortschritt(wdh).gesamt}`
-                : `SATZ ${roundIdx + 1} VON ${totalRounds}`;
+            document.getElementById('round-number').innerText =
+                `SATZ ${roundIdx + 1} VON ${totalRounds}`;
             document.getElementById('progress-bar').style.width = (roundIdx / totalRounds * 100) + '%';
 
             document.getElementById('geruest-text').innerText = '...';
@@ -393,6 +389,36 @@
 
                 advanceStep();
             } else {
+                /* GEMERKT WIRD HIER, nicht am Rundenende: Welcher SCHRITT
+                   danebenging, weiss man dort nicht mehr - und genau das ist
+                   die Frage. Nur der erste Fehler je Schritt, sonst merkt
+                   wildes Klicken denselben Schritt mehrfach.
+                   Die falschen Antworten kommen aus Woertern mit ANDERER
+                   Rolle: Bei einem mehrteiligen Satzglied waeren sonst zwei
+                   Knoepfe richtig und einer davon falsch gewertet. */
+                if (!stepHadError) {
+                    const SCHRITT_FRAGE = {
+                        sub: 'Welches Wort ist das Subjekt?',
+                        praed: 'Welches Wort ist das Prädikat?',
+                        obj: 'Welches Wort ist das Objekt?',
+                        dat: 'Welches Wort ist das Dativobjekt?'
+                    };
+                    const ziel = currentRound.tokens.filter(x => x.role === currentStep)[0];
+                    const andere = currentRound.tokens
+                        .filter(x => x.role !== currentStep && x.text !== (ziel && ziel.text))
+                        .map(x => x.text)
+                        .sort(() => Math.random() - 0.5).slice(0, 3);
+                    if (ziel && andere.length >= 1) {
+                        const alle = [ziel.text].concat(andere).sort(() => Math.random() - 0.5);
+                        LudiNacharbeit.merken({
+                            aufgabe: SCHRITT_FRAGE[currentStep] || 'Welches Wort?',
+                            wort: currentRound.tokens.map(x => x.text).join(' '),
+                            antworten: alle,
+                            richtig: alle.indexOf(ziel.text),
+                            kategorie: ROLE_CATEGORY[currentStep]
+                        });
+                    }
+                }
                 roundHadError = true;
                 stepHadError = true;
                 span.classList.add('wrong-flash');
@@ -438,8 +464,7 @@
             updateStepPills();
 
             const isCorrect = !roundHadError;
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
-            if (!LudiReview.laeuft(wdh)) LudiProgress.recordVocabAttempt(currentRound.verbLemma, isCorrect);
+            LudiProgress.recordVocabAttempt(currentRound.verbLemma, isCorrect);
 
             const fbBox = document.getElementById('feedback-box');
             const fbTitle = document.getElementById('fb-title');
@@ -447,11 +472,10 @@
             fbBox.style.display = 'flex';
 
             if (isCorrect) {
-                if (LudiReview.laeuft(wdh)) LudiReview.treffer(wdh); else correctCount++;
+                correctCount++;
                 fbTitle.innerText = "⚖️ SAUBER GEPENDELT!";
                 fbTitle.style.color = "var(--richtig)";
             } else {
-                LudiReview.merken(wdh, currentRound);
                 fbTitle.innerText = "🧭 NOCH NICHT GANZ...";
                 fbTitle.style.color = "var(--falsch)";
             }
@@ -460,16 +484,6 @@
 
         function onNextClicked() {
             document.getElementById('feedback-box').style.display = 'none';
-
-            if (LudiReview.laeuft(wdh)) {
-                const naechsteRunde = LudiReview.naechste(wdh);
-                if (naechsteRunde) {
-                    showRound(naechsteRunde);
-                } else {
-                    endReview();
-                }
-                return;
-            }
 
             roundIdx++;
             if (roundIdx < totalRounds) {
@@ -500,40 +514,17 @@
             }
             msg.innerHTML = `Du hast <strong>${correctCount} von ${totalRounds}</strong> Sätzen ohne Fehlklick gependelt.`;
 
-            const reviewBtn = document.getElementById('btn-review');
-            if (LudiReview.anzahl(wdh) > 0) {
-                reviewBtn.style.display = 'inline-block';
-                reviewBtn.innerText = `📚 ${LudiReview.anzahl(wdh)} Satz/Sätze wiederholen`;
-            } else {
-                reviewBtn.style.display = 'none';
-            }
             document.getElementById('box-summary').innerText = '';
-        }
 
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            document.getElementById('end-box').style.display = 'none';
-            document.getElementById('combat-box').style.display = 'flex';
-
-            showRound(ersteRunde);
-        }
-
-        function endReview() {
-            const bilanz = LudiReview.beenden(wdh);
-            document.getElementById('combat-box').style.display = 'none';
-            document.getElementById('end-box').style.display = 'block';
-            document.getElementById('btn-review').style.display = 'none';
-
-            document.getElementById('end-title').innerText = "📚 WIEDERHOLUNG GESCHAFFT!";
-            document.getElementById('end-title').style.color = "var(--pompeji)";
-            document.getElementById('end-msg').innerHTML = `Du hast alle <strong>${bilanz.gesamt}</strong> zuvor fehlerhaften Sätze nochmal gependelt und dabei <strong>${bilanz.richtig}</strong> davon jetzt fehlerfrei gelöst.`;
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('pendel', 'Pendelmethode');
+            }
         }
 
         window.onload = function() {
             document.getElementById('btn-start-game').addEventListener('click', promptLessonsAndStart);
             document.getElementById('btn-next').addEventListener('click', onNextClicked);
-            document.getElementById('btn-review').addEventListener('click', startReview);
             document.getElementById('btn-restart').addEventListener('click', promptLessonsAndStart);
         };
     </script>

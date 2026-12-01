@@ -7,7 +7,6 @@
     <script src="fehlerbanner.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -204,7 +203,6 @@
             <p id="end-msg" style="margin: 10px 0; font-size: 1.1rem; line-height: 1.6;"></p>
             <div class="end-treasury-grid" id="end-treasury-grid"></div>
             <p id="box-summary" style="margin: 5px 0 20px; font-size: 1rem; color: var(--ink-soft);"></p>
-            <button class="start-btn wiederholen" style="display:none; margin-bottom:12px;" id="btn-review">📚 Fehler wiederholen</button>
             <br>
             <button class="start-btn" style="font-size:1.1rem; padding:12px 30px;" id="btn-restart">Neue Prägerunde</button>
             <br>
@@ -224,7 +222,6 @@
         let maxSelectedLesson = 0;
 
         let sessionCoins = []; // { word, colorIdx } - für die Schatzkammer-Anzeige dieser Runde
-        const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
         function fullPoolNounsAndVerbs() {
             return globalVocabularyPool.filter(v =>
@@ -400,7 +397,6 @@
             document.getElementById('btn-start-game').addEventListener('click', promptLessonsAndStart);
             document.getElementById('btn-restart').addEventListener('click', promptLessonsAndStart);
             document.getElementById('btn-next-round').addEventListener('click', nextRound);
-            document.getElementById('btn-review').addEventListener('click', startReview);
             for (let i = 0; i < 4; i++) {
                 document.getElementById('opt' + i).addEventListener('click', function() { selectCoin(i); });
             }
@@ -448,7 +444,7 @@
             currentRoundIdx = 0;
             correctCount = 0;
             sessionCoins = [];
-            LudiReview.zuruecksetzen(wdh);
+            LudiNacharbeit.zuruecksetzen();
 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('end-box').style.display = 'none';
@@ -467,9 +463,8 @@
             document.getElementById('type-badge').innerText = isNoun ? 'NOMEN' : 'VERB';
             document.getElementById('stamp-word').innerText = currentTarget.latin;
 
-            document.getElementById('round-number').innerText = LudiReview.laeuft(wdh)
-                ? `WIEDERHOLUNG ${LudiReview.fortschritt(wdh).nummer} VON ${LudiReview.fortschritt(wdh).gesamt}`
-                : `MÜNZE ${currentRoundIdx + 1} VON ${totalRounds}`;
+            document.getElementById('round-number').innerText =
+                `MÜNZE ${currentRoundIdx + 1} VON ${totalRounds}`;
 
             renderTreasuryRow();
 
@@ -510,8 +505,7 @@
             const fbText = document.getElementById('fb-text');
             fbBox.style.display = 'flex';
 
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
-            if (!LudiReview.laeuft(wdh)) LudiProgress.recordVocabAttempt(currentTarget.latin, isCorrect);
+            LudiProgress.recordVocabAttempt(currentTarget.latin, isCorrect);
 
             // Das Spiel übt Grundformen - bei Nomen Genitiv + Geschlecht, bei Verben die
             // Stammformen. Beides zählt auf denselben Zähler, weil es dieselbe Fähigkeit ist.
@@ -525,17 +519,24 @@
             const colorIdx = LudiProgress.getBoxColor(currentTarget.latin);
 
             if (isCorrect) {
-                if (LudiReview.laeuft(wdh)) LudiReview.treffer(wdh);
-                else { correctCount++; sessionCoins.push({ word: currentTarget.latin, colorIdx }); }
+                correctCount++;
+                sessionCoins.push({ word: currentTarget.latin, colorIdx });
                 selectedBtn.classList.add('correct');
                 fbTitle.innerText = "🪙 MÜNZE GEPRÄGT!";
                 fbTitle.style.color = "#4CAF50";
                 fbText.innerHTML = `<strong>${currentTarget.latin}</strong> (${currentTarget.meaning}) → <strong>${currentCorrectAnswer}</strong> ist richtig geprägt!`;
             } else {
-                if (!LudiReview.laeuft(wdh)) {
-                    LudiReview.merken(wdh, currentTarget);
-                    sessionCoins.push({ word: currentTarget.latin, colorIdx, broken: true });
-                }
+                /* Gemerkt wird die Frage SAMT ihren vier Praegungen. */
+                const muenzen = [];
+                for (let i = 0; i < 4; i++) muenzen.push(document.getElementById('opt' + i).innerText);
+                LudiNacharbeit.merken({
+                    aufgabe: document.getElementById('stamp-hint').innerText,
+                    wort: currentTarget.latin,
+                    antworten: muenzen,
+                    richtig: muenzen.indexOf(currentCorrectAnswer),
+                    kategorie: 'Grundformen'
+                });
+                sessionCoins.push({ word: currentTarget.latin, colorIdx, broken: true });
                 selectedBtn.classList.add('wrong');
                 for (let i = 0; i < 4; i++) {
                     if (document.getElementById('opt' + i).innerText === currentCorrectAnswer) {
@@ -551,16 +552,6 @@
         }
 
         function nextRound() {
-            if (LudiReview.laeuft(wdh)) {
-                const naechsteRunde = LudiReview.naechste(wdh);
-                if (naechsteRunde) {
-                    showRound(naechsteRunde);
-                } else {
-                    endReview();
-                }
-                return;
-            }
-
             currentRoundIdx++;
             if (currentRoundIdx < totalRounds) {
                 showRound();
@@ -615,45 +606,14 @@
             document.getElementById('box-summary').innerText =
                 `Dein Vokabelkasten (${mintPool.length} Wörter in dieser Auswahl): 🔴 ${summary.red}  🟡 ${summary.yellow}  🟢 ${summary.green}`;
 
-            const reviewBtn = document.getElementById('btn-review');
-            if (LudiReview.anzahl(wdh) > 0) {
-                reviewBtn.style.display = 'inline-block';
-                reviewBtn.innerText = `📚 ${LudiReview.anzahl(wdh)} Fehlprägung(en) wiederholen`;
-            } else {
-                reviewBtn.style.display = 'none';
+            updateOverallTreasuryDisplay();
+
+            /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+            if (typeof LudiNacharbeit !== 'undefined') {
+                LudiNacharbeit.starten('principia', 'Principia');
             }
-
-            updateOverallTreasuryDisplay();
         }
 
-        function startReview() {
-            const ersteRunde = LudiReview.start(wdh);
-
-            document.getElementById('end-box').style.display = 'none';
-            document.getElementById('combat-box').style.display = 'flex';
-
-            showRound(ersteRunde);
-        }
-
-        function endReview() {
-            document.getElementById('combat-box').style.display = 'none';
-            document.getElementById('feedback-box').style.display = 'none';
-            const bilanz = LudiReview.beenden(wdh);
-
-            const endBox = document.getElementById('end-box');
-            const title = document.getElementById('end-title');
-            const msg = document.getElementById('end-msg');
-            endBox.style.display = 'block';
-            document.getElementById('btn-review').style.display = 'none';
-            document.getElementById('end-treasury-grid').innerHTML = '';
-            document.getElementById('box-summary').innerText = '';
-
-            title.innerText = "📚 WIEDERHOLUNG GESCHAFFT!";
-            title.style.color = "var(--pompeji)";
-            msg.innerHTML = `Du hast alle <strong>${bilanz.gesamt}</strong> Fehlprägungen nochmal versucht und dabei <strong>${bilanz.richtig}</strong> davon jetzt richtig geprägt.`;
-
-            updateOverallTreasuryDisplay();
-        }
     </script>
 </body>
 </html>

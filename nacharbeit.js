@@ -50,11 +50,20 @@ const LudiNacharbeit = (function () {
     }
 
     /* ---------- Was ein Spiel hinterlegt ----------
-       Eine Frage ist { aufgabe, wort, antworten: [...], richtig: idx }.
+       Eine Frage ist { aufgabe, wort, antworten: [...], richtig: idx },
+       dazu freiwillig `kategorie` fuer die Trophaeen-Zaehler.
        `aufgabe` ist das, was verlangt war ("Ablativ Plural", "Bedeutung"),
        `wort` der Gegenstand. Beides darf leer sein; dann steht nur das
        eine da. Fragen ohne brauchbare Antworten werden verworfen - lieber
-       keine Nacharbeit als eine, die niemand loesen kann. */
+       keine Nacharbeit als eine, die niemand loesen kann.
+
+       GEMERKT WIRD DIE FRAGE, WIE SIE AUF DEM SCHIRM STAND - nicht das
+       Wort, aus dem sie gebaut war. Die Spiele merkten sich bisher ihre
+       Quelldaten (eine Vokabel, eine ganze Runde, einen Satz), und die
+       vier Antworten entstanden erst beim Anzeigen neu. Damit bekaeme man
+       in der Wiederholung ANDERE Antwortmoeglichkeiten als beim Fehler -
+       und die eine, auf die jemand hereingefallen ist, womoeglich gar
+       nicht mehr. */
     function hinterlegen(spielId, titel, fragen) {
         const sauber = (fragen || []).filter(f =>
             f && Array.isArray(f.antworten) && f.antworten.length >= 2 &&
@@ -73,6 +82,38 @@ const LudiNacharbeit = (function () {
 
     function offen() { const d = lesen(); return d ? d.fragen.length : 0; }
     function loeschen() { schreiben(null); }
+
+    /* ---------- Die laufende Runde ----------
+       Was in DIESER Runde danebenging, bevor es am Ende zur Nacharbeit wird.
+       Das stand bis Dezember 2026 in einer eigenen Datei `review.js`, und
+       die hatte ihren Grund: Sie fuehrte Buch ueber eine zweite Runde IM
+       Spiel - was aussteht, wie weit sie ist, wie viel beim zweiten Mal sass,
+       und die Regel, dass sie sich nicht selbst fuettern darf.
+       Seit es nur noch EINE Wiederholungsrunde gibt, naemlich diese, ist von
+       alldem nichts uebrig: `merken` ist ein `push`, und ein Modul, dessen
+       Grund weggefallen ist, bleibt sonst als Attrappe stehen und sieht aus,
+       als waere dort noch etwas geregelt. */
+    let gemerkt = [];
+    function zuruecksetzen() { gemerkt = []; }
+    function merken(frage) { gemerkt.push(frage); }
+    function anzahl() { return gemerkt.length; }
+
+    /* DIE WIEDERHOLUNGSRUNDE SELBST - am Rundenende gerufen.
+       Entscheidung des Fachlehrers (Dezember 2026): "Es soll keine zweite
+       Wiederholungsrunde werden, sondern die erste ersetzen bzw. ueberhaupt
+       eine hinzufuegen. Also jedes Spiel sollte - wenn moeglich - eine
+       Wiederholungsrunde haben."
+       Also gibt es nur noch DIESE. Die Runde im Spiel ("Noch 3 Fragen
+       wiederholen") faellt weg; hier stand vorher, sie loesche die Schuld -
+       das waren zwei Wiederholungen hintereinander, und genau das war
+       gemeint, als es nicht sein sollte.
+       Ohne Fehler laeuft es durch: `zeigen` findet nichts und ruft `fertig`
+       sofort. Ein fehlerfreier Lauf sieht also gar nichts davon. */
+    function starten(spielId, titel, fertig) {
+        hinterlegen(spielId, titel, gemerkt);
+        gemerkt = [];
+        zeigen(fertig);
+    }
 
     /* ---------- Das Quiz ---------- */
 
@@ -96,7 +137,6 @@ const LudiNacharbeit = (function () {
            zusammengehoerten. Dieselbe Ueberlegung wie in review.js. */
         let rest = daten.fragen.slice().sort(() => Math.random() - 0.5);
         const gesamt = rest.length;
-        let erledigt = 0;
 
         const schicht = document.createElement('div');
         schicht.id = 'nacharbeit-schicht';
@@ -107,6 +147,7 @@ const LudiNacharbeit = (function () {
             '  <div class="nacharbeit-frage">' +
             '    <p class="nacharbeit-aufgabe"></p>' +
             '    <p class="nacharbeit-wort"></p>' +
+            '    <p class="nacharbeit-zusatz"></p>' +
             '  </div>' +
             '  <div class="nacharbeit-antworten"></div>' +
             '  <p class="nacharbeit-loesung"></p>' +
@@ -117,11 +158,24 @@ const LudiNacharbeit = (function () {
         const hinweis = schicht.querySelector('.nacharbeit-hinweis');
         const aufgabeEl = schicht.querySelector('.nacharbeit-aufgabe');
         const wortEl = schicht.querySelector('.nacharbeit-wort');
+        const zusatzEl = schicht.querySelector('.nacharbeit-zusatz');
         const kasten = schicht.querySelector('.nacharbeit-antworten');
         const loesung = schicht.querySelector('.nacharbeit-loesung');
 
         function naechste() {
             if (!rest.length) {
+                /* Die Trophaee "Hartnaeckig" zaehlt, was jemand nachgearbeitet
+                   hat. Sie stand in review.js und ist mit der
+                   Wiederholungsrunde hierher gezogen - an die eine Stelle, an
+                   der jede Nacharbeit endet. Gezaehlt wird die
+                   DURCHGEARBEITETE Liste, nicht die Treffer: Hier geht es um
+                   Fleiss, und den bringt auch auf, wer zweimal danebenlag. */
+                if (gesamt && typeof LudiProgress !== 'undefined' && LudiProgress.recordCount) {
+                    const u = LudiProgress.recordCount('wiederholt', gesamt);
+                    if (u && typeof AchievementToast !== 'undefined') {
+                        AchievementToast.show(u);
+                    }
+                }
                 loeschen();
                 schicht.remove();
                 laeuftGerade = false;
@@ -134,8 +188,28 @@ const LudiNacharbeit = (function () {
             const f = rest[0];
             hinweis.innerText = (daten.titel ? daten.titel + ' – ' : '') +
                 'noch ' + rest.length + ' von ' + gesamt;
+            /* EIN LANGER SATZ WIRD NICHT GESCHRIEEN. Die Aufgabenzeile steht
+               in Versalien und gesperrt, weil dort meist ein Etikett steht
+               ("Dativ Singular"). Das Duell reicht dagegen eine ganze Frage
+               herein - "Zu welcher Konjugation gehört der Infinitiv
+               „praestāre"?", 56 Zeichen -, und die in Grossbuchstaben ueber
+               drei Zeilen ist schwer zu lesen.
+               DIE SCHWELLE IST GEMESSEN, nicht gesetzt: Die Aufgabenzeilen
+               der zwoelf Spiele liegen bei 9 bis 46 Zeichen, nur die des
+               Duells daruber. Bei 48 bleibt also alles beim Etikett-Aussehen
+               ausser dem einen Fall, fuer den es nicht gemacht ist. */
+            aufgabeEl.classList.toggle('lang', (f.aufgabe || '').length > 48);
             aufgabeEl.innerText = f.aufgabe || '';
             wortEl.innerText = f.wort || '';
+            /* `hinweis` ist das, was man zum Antworten BRAUCHT, aber nicht in
+               ein Etikett passt - Pronominas Uebersetzungshilfe zum Beispiel.
+               Es steht klein und in normaler Schreibung unter dem Wort.
+               Warum eigens: `aufgabe` ist in Versalien und gesperrt gesetzt,
+               weil dort "Ablativ Plural" steht. Pronomina hat seinen ganzen
+               Uebersetzungssatz hineingereicht, und im Browser standen sechs
+               Zeilen GROSSBUCHSTABEN da - unlesbar. jsdom hat das nicht
+               zeigen koennen, es hat kein Layout. */
+            zusatzEl.innerText = f.hinweis || '';
             loesung.innerText = '';
             kasten.innerHTML = '';
             f.antworten.forEach((text, i) => {
@@ -151,10 +225,27 @@ const LudiNacharbeit = (function () {
         function antwort(i, f, knopf) {
             const knoepfe = kasten.querySelectorAll('button');
             knoepfe.forEach(k => { k.disabled = true; });
+
+            /* ZWEI ENTSCHEIDUNGEN DES FACHLEHRERS, die aus der alten
+               Wiederholungsrunde unveraendert hierher uebergehen:
+               Der VOKABELKASTEN bleibt draussen - wer ein Wort erst im
+               zweiten Anlauf und mit der Antwort noch im Kopf trifft, hat
+               es nicht gekonnt, und der Kasten steuert ja, was wie oft
+               drankommt. Die KATEGORIE-ZAEHLER laufen weiter - sie messen
+               Fleiss, und den hat aufgebracht, wer seine Fehler durchgeht.
+               Deshalb traegt die Frage ihre `kategorie` mit; ohne sie
+               waere die Entscheidung beim Umbau still verlorengegangen. */
+            if (f.kategorie && typeof LudiProgress !== 'undefined' &&
+                LudiProgress.recordCategoryAttempt) {
+                const u = LudiProgress.recordCategoryAttempt(f.kategorie, i === f.richtig);
+                if (u && typeof AchievementToast !== 'undefined') {
+                    AchievementToast.show(u);
+                }
+            }
+
             if (i === f.richtig) {
                 knopf.classList.add('richtig');
                 rest.shift();
-                erledigt++;
                 setTimeout(naechste, 420);
             } else {
                 knopf.classList.add('falsch');
@@ -221,9 +312,14 @@ const LudiNacharbeit = (function () {
         '.nacharbeit-aufgabe{margin:0 0 2px;color:#9b2d26;font-weight:700;' +
         'letter-spacing:0.08em;text-transform:uppercase;font-size:clamp(13px,2.8vw,20px);}' +
         '.nacharbeit-aufgabe:empty{display:none;}' +
+        '.nacharbeit-aufgabe.lang{text-transform:none;letter-spacing:0;' +
+        'font-weight:600;font-size:clamp(14px,2.9vw,19px);}' +
         '.nacharbeit-wort{margin:0;color:#33281c;font-weight:700;' +
         'font-size:clamp(22px,5vw,38px);line-height:1.1;}' +
         '.nacharbeit-wort:empty{display:none;}' +
+        '.nacharbeit-zusatz{margin:8px 0 0;color:#5a4a36;line-height:1.35;' +
+        'font-size:clamp(12px,2.5vw,16px);}' +
+        '.nacharbeit-zusatz:empty{display:none;}' +
         '.nacharbeit-antworten{display:grid;gap:10px;}' +
         '.nacharbeit-btn{font-family:inherit;font-weight:700;cursor:pointer;' +
         'font-size:clamp(15px,3vw,22px);padding:13px 10px;border-radius:9px;' +
@@ -248,6 +344,10 @@ const LudiNacharbeit = (function () {
 
     return {
         hinterlegen: hinterlegen,
+        starten: starten,
+        zuruecksetzen: zuruecksetzen,
+        merken: merken,
+        anzahl: anzahl,
         offen: offen,
         loeschen: loeschen,
         zeigen: zeigen,

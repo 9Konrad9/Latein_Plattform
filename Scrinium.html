@@ -8,7 +8,6 @@
     <script src="zoomsperre.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
     <script src="nounEngine.js"></script>
@@ -361,7 +360,6 @@ body.paradigma #pult { min-height: clamp(150px, 31vh, 240px); }
     <h1 id="ende-titel">Das Pult ist voll</h1>
     <p id="ende-text"></p>
     <p class="klein" id="ende-best"></p>
-    <button class="start-btn wiederholen" id="btn-review" style="display:none;"></button>
     <br>
     <button class="start-btn" id="btn-neu">Noch einmal</button>
     <br>
@@ -461,7 +459,6 @@ let laeuft = false;
 let gewaehlt = null;
 let letzteForm = null;
 
-const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
 /* Der Fehlerbanner steckt seit Oktober 2026 in fehlerbanner.js. */
 
@@ -596,7 +593,6 @@ document.getElementById('btn-neu').addEventListener('click', () => {
     document.getElementById('ende').style.display = 'none';
     starten();
 });
-document.getElementById('btn-review').addEventListener('click', starteWiederholung);
 
 /* ---------- Der Formentopf ----------
    Einmal je Runde gebaut, statt bei jeder Rolle neu zu wuerfeln: Nur so kann
@@ -735,7 +731,7 @@ function paradigmaFormen(wort) {
 
 /* ---------- Runde ---------- */
 function starten() {
-    LudiReview.zuruecksetzen(wdh);
+    LudiNacharbeit.zuruecksetzen();
     phGewicht = {};
     baueRegal();
     bauePlaetze();
@@ -853,12 +849,12 @@ function neueRolle(vorgabe) {
     if (!frei) { ende(); return; }
 
     const daten = vorgabe || waehleForm();
-    if (!daten) { if (!LudiReview.laeuft(wdh)) timer = setTimeout(neueRolle, takt); return; }
+    if (!daten) { timer = setTimeout(neueRolle, takt); return; }
 
     baueRolle(daten, frei);
 
     anzeige();
-    if (!LudiReview.laeuft(wdh)) timer = setTimeout(neueRolle, takt);
+    timer = setTimeout(neueRolle, takt);
 }
 
 /* Eine Rolle bauen und auf ihren Platz legen. Herausgezogen, weil der
@@ -1066,7 +1062,24 @@ function einsortieren(el, fach) {
         // Verfehltes Phaenomen wiegt schwerer - gedeckelt, damit eine Runde
         // nicht in einer einzigen Endung steckenbleibt.
         phGewicht[schluessel] = Math.min(PH_MAX, (phGewicht[schluessel] || 1) * 2);
-        LudiReview.merken(wdh, el._daten);
+        /* Gemerkt wird die Frage SAMT den Faechern, die dastanden.
+           DIE FALSCHEN ANTWORTEN KOMMEN NUR AUS NICHT PASSENDEN FAECHERN:
+           Eine Form gehoert oft in zwei (Dativ UND Ablativ) - stuende die
+           zweite Lesart als falsche Antwort daneben, waere sie falsch
+           gewertet. Genau der Fehler, den bedeutung.js behoben hat. */
+        const zielFach = faecher.filter(f => keys.indexOf(f.key) !== -1)[0];
+        const andere = faecher.filter(f => keys.indexOf(f.key) === -1)
+            .sort(() => Math.random() - 0.5).slice(0, 3);
+        if (zielFach && andere.length) {
+            const alle = [zielFach].concat(andere).sort(() => Math.random() - 0.5);
+            LudiNacharbeit.merken({
+                aufgabe: 'In welches Fach gehört diese Form?',
+                wort: el.querySelector('.form') ? el.querySelector('.form').textContent : '',
+                antworten: alle.map(f => f.label),
+                richtig: alle.indexOf(zielFach),
+                kategorie: 'Substantiv'
+            });
+        }
         fach.classList.add('daneben');
         setTimeout(() => fach.classList.remove('daneben'), 260);
         zurueck(el);
@@ -1074,7 +1087,6 @@ function einsortieren(el, fach) {
         return;
     }
 
-    if (LudiReview.laeuft(wdh)) LudiReview.treffer(wdh);
     // Gewusst heisst: etwas weniger dringend, aber nie unter normal.
     if (phGewicht[schluessel]) phGewicht[schluessel] = Math.max(1, phGewicht[schluessel] / 2);
 
@@ -1098,15 +1110,9 @@ function einsortieren(el, fach) {
         melde('Richtig – und auch ' + andere.join(' und ') + '.');
     }
 
-    if (LudiReview.laeuft(wdh)) {
-        const naechste = LudiReview.naechste(wdh);
-        if (naechste) setTimeout(() => neueRolle(naechste), 260);
-        else setTimeout(endeWiederholung, 400);
-    } else {
-        // Der Takt zieht an - aber nur, wenn das Pult nicht schon voll laeuft.
-        if (plaetze.filter(p => p.rolle).length < PLAETZE * BREMSE_AB) {
-            takt = Math.max(TAKT_MIN, takt * TAKT_FAKTOR);
-        }
+    // Der Takt zieht an - aber nur, wenn das Pult nicht schon voll laeuft.
+    if (plaetze.filter(p => p.rolle).length < PLAETZE * BREMSE_AB) {
+        takt = Math.max(TAKT_MIN, takt * TAKT_FAKTOR);
     }
     anzeige();
 }
@@ -1238,13 +1244,7 @@ function anzeige() {
             + (paradigmaFertig ? '  ·  ' + paradigmaFertig + ' fertig' : '');
         return;
     }
-    if (LudiReview.laeuft(wdh)) {
-        const f = LudiReview.fortschritt(wdh);
-        // Gedeckelt: Zwischen der letzten richtigen Rolle und endeWiederholung
-        // steht der Zeiger schon hinter der Liste - ohne das zeigte die Leiste
-        // fuer einen Moment 'Wiederholung 6 von 5'.
-        r.textContent = 'Wiederholung ' + Math.min(f.nummer, f.gesamt) + ' von ' + f.gesamt;
-    } else r.textContent = '';
+    r.textContent = '';
 }
 
 /* ---------- Ende der ersten Runde ---------- */
@@ -1290,44 +1290,12 @@ function ende() {
         bestZeile + (doppel ? '  Davon ' + doppel + ' mehrdeutige Formen.' : '') +
         (trophaeenZeile ? '  ' + trophaeenZeile : '');
 
-    const knopf = document.getElementById('btn-review');
-    if (LudiReview.anzahl(wdh) > 0) {
-        knopf.textContent = LudiReview.knopfText(wdh, 'Form', 'Formen');
-        knopf.style.display = '';
-    } else knopf.style.display = 'none';
-
     document.getElementById('ende').style.display = 'flex';
-}
 
-/* ---------- Die Wiederholungsrunde ----------
-   Ohne Takt und ohne Pultgrenze: Das Spiel ist entschieden, wiederholt wird
-   nur noch. Eine Rolle nach der anderen, so lange, bis die Liste durch ist -
-   EIN Durchgang, nicht bis alles sitzt. */
-function starteWiederholung() {
-    document.getElementById('ende').style.display = 'none';
-    const erste = LudiReview.start(wdh);
-    if (!erste) return;
-    bauePlaetze();
-    clearTimeout(timer);
-    laeuft = true;
-    gewaehlt = null;
-    anzeige();
-    neueRolle(erste);
-}
-
-function endeWiederholung() {
-    laeuft = false;
-    const bilanz = LudiReview.beenden(wdh);
-    document.querySelectorAll('.rolle').forEach(r => r.remove());
-    plaetze.forEach(p => { p.rolle = null; p.el.classList.remove('belegt'); });
-
-    document.getElementById('ende-titel').textContent = 'Wiederholung geschafft';
-    document.getElementById('ende-text').textContent =
-        'Beim zweiten Mal saßen ' + bilanz.richtig + ' von ' + bilanz.gesamt + '.';
-    document.getElementById('ende-best').textContent = '';
-    document.getElementById('btn-review').style.display = 'none';
-    document.getElementById('ende').style.display = 'flex';
-    anzeige();
+    /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+    if (typeof LudiNacharbeit !== 'undefined') {
+        LudiNacharbeit.starten('scrinium', 'Scrīnium');
+    }
 }
 
 /* Beim Drehen oder Groessenwechsel liegen die Rollen sonst daneben. */

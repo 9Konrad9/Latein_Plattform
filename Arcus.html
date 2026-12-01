@@ -7,7 +7,6 @@
     <script src="fehlerbanner.js"></script>
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
-    <script src="review.js"></script>
     <script src="achievementToast.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
@@ -274,7 +273,6 @@
         <div id="end-box" class="start-screen" style="display:none;">
             <h2 style="font-family: var(--font-display); color: var(--pompeji); margin-bottom: 12px;" id="end-title">Bogen vollendet!</h2>
             <div class="notice-box"><div class="end-treasury-grid" id="end-summary"></div></div>
-            <button class="start-btn wiederholen" id="btn-review" style="display:none; margin-bottom:12px;">Fehler wiederholen</button>
             <br>
             <button class="start-btn" id="btn-again">Noch einmal</button>
             <p style="margin-top:16px;"><a href="index.html" style="color:var(--pompeji);">← Zum Hauptmenü</a></p>
@@ -359,7 +357,6 @@
     let roundHadError = false;
     let locked = false;
 
-    const wdh = LudiReview.neu();   // Buchfuehrung in review.js
 
     window.onload = function () {
         ['aci', 'pc', 'ablabs', 'gemischt'].forEach(m => {
@@ -371,7 +368,6 @@
         document.getElementById('btn-wahl-ablabs').addEventListener('click', () => chooseArt('ablabs'));
         document.getElementById('btn-next').addEventListener('click', onNextClicked);
         document.getElementById('btn-again').addEventListener('click', promptLessonsAndStart);
-        document.getElementById('btn-review').addEventListener('click', startReview);
         document.getElementById('btn-gleichzeitig').addEventListener('click', () => chooseTime('gleichzeitig'));
         document.getElementById('btn-vorzeitig').addEventListener('click', () => chooseTime('vorzeitig'));
     };
@@ -422,7 +418,7 @@
 
         roundIdx = 0;
         correctCount = 0;
-        LudiReview.zuruecksetzen(wdh);
+        LudiNacharbeit.zuruecksetzen();
 
         document.getElementById('seiten-untertitel').textContent = MODI[modus].titel;
         document.getElementById('start-screen').style.display = 'none';
@@ -462,11 +458,9 @@
         document.getElementById('lbl-left').textContent  = MODI[modus].label[0];
         document.getElementById('lbl-right').textContent = MODI[modus].label[1];
 
-        document.getElementById('round-number').innerText = LudiReview.laeuft(wdh)
-            ? 'WIEDERHOLUNG ' + (LudiReview.fortschritt(wdh).nummer) + ' VON ' + LudiReview.fortschritt(wdh).gesamt
-            : 'SATZ ' + (roundIdx + 1) + ' VON ' + totalRounds;
+        document.getElementById('round-number').innerText = 'SATZ ' + (roundIdx + 1) + ' VON ' + totalRounds;
         document.getElementById('progress-bar').style.width =
-            (LudiReview.laeuft(wdh) ? ((LudiReview.fortschritt(wdh).nummer - 1) / LudiReview.fortschritt(wdh).gesamt) : (roundIdx / totalRounds)) * 100 + '%';
+            (roundIdx / totalRounds) * 100 + '%';
 
         resetArch();
         renderSentence();
@@ -563,6 +557,35 @@
 
     const WORT_SCHRITTE = ['aciSub', 'aciInf', 'partizip', 'bezug'];
 
+    /* Die Frage, wie sie dastand - der Satz, der gesuchte Pfeiler und vier
+       Woerter daraus. */
+    function merkeWortfrage() {
+        const zielIdx = currentStep === 'bezug'
+            ? bezugIdx()
+            : currentRound.tokens.findIndex(x => x.role === currentStep);
+        if (zielIdx < 0) return;
+        const ziel = currentRound.tokens[zielIdx].text;
+        const andere = currentRound.tokens
+            .filter((x, i) => !istTreffer(i) && x.text !== ziel)
+            .map(x => x.text)
+            .sort(() => Math.random() - 0.5).slice(0, 3);
+        if (!andere.length) return;
+        const alle = [ziel].concat(andere).sort(() => Math.random() - 0.5);
+        const FRAGE = {
+            aciSub: 'Welches Wort ist der Subjektsakkusativ?',
+            aciInf: 'Welches Wort ist der Infinitiv des AcI?',
+            partizip: 'Welches Wort ist das Partizip?',
+            bezug: 'Welches Wort ist das Bezugswort des Partizips?'
+        };
+        LudiNacharbeit.merken({
+            aufgabe: FRAGE[currentStep] || 'Welches Wort?',
+            wort: currentRound.tokens.map(x => x.text).join(' '),
+            antworten: alle,
+            richtig: alle.indexOf(ziel),
+            kategorie: STEP_CATEGORY[currentStep]
+        });
+    }
+
     function handleWordClick(idx) {
         if (locked || WORT_SCHRITTE.indexOf(currentStep) === -1) return;
 
@@ -615,6 +638,13 @@
                 }
             }
         } else {
+            /* GEMERKT WIRD HIER, nicht am Rundenende: WELCHER Pfeiler
+               danebenging, weiss man dort nicht mehr - und genau das ist
+               die Frage. Nur der erste Fehler je Schritt.
+               Die falschen Antworten sind Woerter, die an dieser Stelle
+               NICHT zutreffen - bei einem mehrteiligen Satzglied waeren
+               sonst zwei Knoepfe richtig und einer davon falsch gewertet. */
+            if (!stepHadError) merkeWortfrage();
             roundHadError = true;
             stepHadError = true;
             span.classList.add('wrong-flash');
@@ -672,7 +702,7 @@
         // Entscheidung des Fachlehrers: Wer ein Wort erst im zweiten Anlauf
         // und mit der Antwort noch im Kopf trifft, hat es nicht gekonnt -
         // sonst ginge der Fortschritt zu schnell.
-        if (!LudiReview.laeuft(wdh)) LudiProgress.recordVocabAttempt(currentRound.infLemma, richtig);
+        LudiProgress.recordVocabAttempt(currentRound.infLemma, richtig);
         // Die Achievement-Zaehler laufen in der Wiederholung WEITER - anders als
         // der Vokabelkasten eine Zeile darueber. Das ist Absicht, kein Vergessen
         // (Entscheidung des Fachlehrers): Der Kasten steuert, welches Wort wie oft
@@ -687,12 +717,7 @@
         locked = true;
         currentStep = 'done';
 
-        if (LudiReview.laeuft(wdh)) {
-            if (!roundHadError) LudiReview.treffer(wdh);
-        } else {
-            if (!roundHadError) correctCount++;
-            else LudiReview.merken(wdh, currentRound);
-        }
+        if (!roundHadError) correctCount++;
 
         const box = document.getElementById('feedback-box');
         document.getElementById('fb-title').innerText = roundHadError ? '🏛️ Der Bogen wackelt...' : '✅ Bogen steht!';
@@ -703,13 +728,6 @@
 
     function onNextClicked() {
         document.getElementById('feedback-box').style.display = 'none';
-
-        if (LudiReview.laeuft(wdh)) {
-            const naechsteRunde = LudiReview.naechste(wdh);
-            if (!naechsteRunde) endReview();
-            else showRound(naechsteRunde);
-            return;
-        }
 
         roundIdx++;
         if (roundIdx >= totalRounds) endGame();
@@ -723,29 +741,15 @@
 
         LudiProgress.saveGameResult('arcus', correctCount, totalRounds);
 
-        let text = '<strong>' + correctCount + ' von ' + totalRounds + '</strong> Bögen ohne Fehler gebaut.';
-        if (LudiReview.anzahl(wdh)) text += '<br><br>' + LudiReview.anzahl(wdh) + ' Satz/Sätze bereiteten Mühe.';
-        document.getElementById('end-summary').innerHTML = text;
-        document.getElementById('btn-review').style.display = LudiReview.anzahl(wdh) ? 'inline-block' : 'none';
-    }
-
-    function startReview() {
-        const ersteRunde = LudiReview.start(wdh);
-
-        document.getElementById('end-box').style.display = 'none';
-        document.getElementById('game-box').style.display = 'flex';
-        showRound(ersteRunde);
-    }
-
-    function endReview() {
-        const bilanz = LudiReview.beenden(wdh);
-        document.getElementById('game-box').style.display = 'none';
-        document.getElementById('end-box').style.display = 'block';
-        document.getElementById('end-title').innerText = 'Wiederholung beendet';
         document.getElementById('end-summary').innerHTML =
-            'In der Wiederholung <strong>' + bilanz.richtig + ' von ' + bilanz.gesamt + '</strong> fehlerfrei.';
-        document.getElementById('btn-review').style.display = 'none';
+            '<strong>' + correctCount + ' von ' + totalRounds + '</strong> Bögen ohne Fehler gebaut.';
+
+        /* DIE WIEDERHOLUNGSRUNDE, ueber dem Endbild. */
+        if (typeof LudiNacharbeit !== 'undefined') {
+            LudiNacharbeit.starten('arcus', 'Arcus');
+        }
     }
+
 </script>
 </body>
 </html>
