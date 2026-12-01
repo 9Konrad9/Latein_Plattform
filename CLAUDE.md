@@ -854,6 +854,32 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
     - **Die Lehre, und sie hat mich heute zweimal erwischt:** Vor dem Zeichnen in
       `assets/ui/` nachsehen. Dort liegen neben dem Bogen auch Säule, Kapitell, Amphore,
       Lampe, Lorbeer, Mäander, Marmor, Porphyr und die Wachstafel.
+    - **FREIGESTELLT, weil das Original im Mauerwerk steckt** (gewünscht: „sodass er nicht
+      mehr im Mauerwerk eingebaut ist"). `assets/ui/bogen.png` ist ein Rechteck aus
+      Quadern mit einer Öffnung – mitten in der Gasse sah das aus wie ein Stück Wand, das
+      jemand hingestellt hat. Die freigestellte Fassung liegt als
+      `assets/issacurrit/tor_bogen.png`; **das Original bleibt unangetastet, Arcus.html
+      benutzt es viermal.**
+    - **Geschnitten wird nach dem ABSTAND ZUR ÖFFNUNG, nicht entlang eines Kreises.**
+      Gemessen steigt der Bogen **119 px über eine halbe Spannweite von 180** – ein
+      Segmentbogen, kein Halbkreis. Ein Kreisschnitt läge daneben. Der Abstandsschnitt
+      (`scratchpad/bogen-freistellen.js`) folgt der echten Form, wie krumm sie auch ist:
+      Flutfüllung der Durchfahrt (begrenzt auf `y ≤ Unterkante`, sonst läuft sie unter den
+      Pfeilern hindurch und füllt das ganze Bild), dann eine Distanztransformation, dann
+      alles über 110 px weg.
+      Drei Dicken nebeneinander angesehen: 85 zu zart, **110 richtig**, 135 lässt oben
+      Mauerreste stehen.
+    - **Die Schnittkante wird dunkel nachgezogen** – sonst sieht sie aus wie abgerissen
+      statt wie gebaut.
+    - **DREI AUFRÄUMSCHRITTE, die man sonst vergisst**, alle am fertigen Bild gemessen:
+      1. `sharp.trim()` vergleicht mit der **Eckfarbe**, nicht mit dem Alpha – es ließ 25
+         leere Zeilen stehen, und der Bogen wurde dadurch 5 % kleiner gezeichnet als
+         angegeben.
+      2. Darüber lag ein **unsichtbarer Schleier** (Alpha 1–7) aus dem weichen Schnitt. Er
+         ist nicht zu sehen, vergrößert aber den Rahmen und damit den Maßstab.
+      3. Im Bild steckten **43 zusammenhängende Teile**: der Bogen und **42 lose
+         Mauerreste**. Behalten wird der größte – was abgetrennt ist, ist per Definition
+         Rest. Danach 600×426 statt 600×464.
   - **DIE AUFGABE LIEGT AUF EINER SCHRIFTROLLE, DIE ANTWORTEN AUF PERGAMENT**
     (gewünscht vom Fachlehrer). Dieselbe dreiteilige Rolle wie das Satzfeld in Arcus –
     `pergament.png` als `border-image`, die beiden Walzen als `::before`/`::after`, die

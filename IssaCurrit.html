@@ -425,11 +425,12 @@ const BILDER = {
     korb: 'hindernis_korb.png',
     stand: 'hindernis_stand.png',
     kulisse: 'kulisse_gasse.jpg',
-    /* Liegt in assets/ui/, nicht bei diesem Spiel - deshalb mit Pfad.
-       Ein roemischer Bogen mit Keilsteinen, Schlussstein und
-       Kaempferplatten; die Oeffnung ist durchsichtig (nachgemessen), sie
-       laeuft also wirklich hindurch. */
-    bogen: 'ui/bogen.png'
+    /* Der FREIGESTELLTE Bogen. Das Original assets/ui/bogen.png steckt in
+       einem Rechteck aus Mauerwerk - als Tor mitten in der Gasse sah das
+       aus wie ein Stueck Wand, das jemand hingestellt hat. Zwickel und
+       Quader sind deshalb weggeschnitten (scratchpad/bogen-freistellen.js).
+       Das ORIGINAL bleibt unangetastet: Arcus.html benutzt es viermal. */
+    bogen: 'tor_bogen.png'
 };
 const LAUF_BILD_DAUER = 0.09;      // s je Laufbild
 
