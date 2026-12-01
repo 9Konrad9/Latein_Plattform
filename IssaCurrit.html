@@ -409,7 +409,19 @@ const HIND_ABSTAND_MAX = 22.0;     // m
    Fensters wird geantwortet, nicht ausgewichen. Die Zahl deckt, was das
    Fenster an Weg kostet - in Zeitlupe sind das rund 6 m -, nicht mehr:
    Ein zu grosser Schutzbereich loescht das halbe Spiel. */
-const TOR_SCHUTZ = 5.0;            // m vor und nach dem Tor
+const TOR_SCHUTZ = 5.0;            // m, nur beim SETZEN eines Tores
+
+/* Wie lange braucht ein Mensch, um ein Hindernis zu sehen und zu handeln?
+   Dieselbe Zahl, aus der schon vmax abgeleitet ist (8,3 Issa-Breiten
+   Anlauf bei 0,8 s). Sie steht hier, weil der blinde Bereich nach einem
+   Tor sie ebenfalls braucht - zwei Stellen mit derselben Zahl laufen
+   auseinander. */
+const REAKTION = 0.8;              // s
+
+/* Wie lange VOR dem Tor die Frage schon dasteht, in Sekunden Laufzeit.
+   Zwei Sekunden reichen zum Lesen und sind kurz genug, dass die Frage
+   nicht zur Dauereinblendung wird. */
+const VORSCHAU = 2.0;              // s Laufzeit
 
 /* --- Trophaeenleiter (aus den gemessenen Strecken, probe-platz.js) ---
    Bei Trefferquoten von 40/60/80/95 % liegen die Strecken im Median bei
@@ -460,7 +472,8 @@ const spiel = {
     duckt: false, duckBis: 0,
     hindernisse: [], tore: [],
     naechstesHindernis: 0, naechstesTor: 0,
-    tor: null,                     // { frage, bis, dauer }
+    tor: null,                     // { frage, dauer, rest }
+    vorschau: null,                // die naechste Frage, schon sichtbar
     richtig: 0, gesamt: 0
 };
 
@@ -795,7 +808,12 @@ function setzeTor() {
 
 function baueVoraus() {
     const bisM = spiel.strecke + 60;
-    if (!spiel.tore.some(t => !t.benutzt)) setzeTor();
+    /* Das naechste Tor erst setzen, wenn das alte BEANTWORTET ist, nicht
+       schon beim Ausloesen. Vorher rueckte Issa waehrend des Fensters auf
+       das neue Tor zu, und aus den gewollten 5 Sekunden Laufzeit wurden
+       gemessen immer 3,6 - bei jedem Tempo, weil beides linear mit v
+       waechst. Deshalb faellt es auch nicht als Tempo-Problem auf. */
+    if (!spiel.tor && !spiel.tore.some(t => !t.benutzt)) setzeTor();
     while (spiel.naechstesHindernis < bisM) {
         const m = spiel.naechstesHindernis;
         const beiTor = spiel.tore.some(t => Math.abs(t.m - m) < TOR_SCHUTZ);
@@ -829,22 +847,58 @@ function fensterFuer(frage) {
    naechste() ruft, ueberspringt die erste Wiederholungsfrage - bei einer
    Ein-Wort-Liste endet die Runde dann sofort und ohne eine einzige Frage.
    Gefunden von test-wiederholung.js, nicht beim Lesen. */
+/* Wie weit kommt Issa, ohne ausweichen zu KOENNEN? Waehrend des Fensters
+   liegen ihre Finger auf den Antworten, und danach braucht sie noch ihre
+   Reaktionszeit. Beides zusammen ist der Bereich, in dem kein Hindernis
+   stehen darf - und er haengt am Tempo und an der Fragenlaenge, kann also
+   keine feste Zahl sein.
+   Vorher stand dort TOR_SCHUTZ = 5 m, fest. Gemessen braeuchte es je nach
+   Tempo 9 bis 27 m: Bei 6 m/s und einer Verbform legt sie allein in
+   Zeitlupe 9,7 m zurueck, geschuetzt waren 8. Aus dem Unterricht gemeldet
+   ("nach Toren kommt manchmal zu schnell ein Hindernis, da die
+   Zeitverlangsamung noch nicht abgelaufen ist"). */
+function blindeStrecke(dauer) {
+    return ZEITLUPE * spiel.v * dauer          // Weg waehrend des Fensters
+         + spiel.v * REAKTION                  // was sie danach zum Reagieren braucht
+         + Math.max(KORB_B, STAND_B) / 2 + TREFFER_BREIT / 2;
+}
+
 function torOeffnen(vorgegeben) {
+    /* Die Vorschau hat die Frage schon gebaut und angezeigt - sie wird
+       hier nur herausgereicht. Eine neue zu ziehen hiesse: Am Tor steht
+       etwas anderes als eben noch im Laufen. */
     const frage = vorgegeben
         || (wdh && LudiReview.laeuft(wdh) ? LudiReview.naechste(wdh)
-                                          : LudiFragen.naechste(zieher));
+                                          : (spiel.vorschau || LudiFragen.naechste(zieher)));
+    spiel.vorschau = null;
     if (!frage) return false;
     const dauer = fensterFuer(frage);
     spiel.tor = { frage, dauer, rest: dauer };
+    /* Den blinden Bereich freiraeumen. Entfernt statt verschoben: Ein
+       verschobenes Hindernis landete womoeglich auf dem naechsten. Die
+       Luecke faellt nicht auf - baueVoraus setzt dahinter weiter. */
+    const bis = spiel.strecke + blindeStrecke(dauer);
+    spiel.hindernisse = spiel.hindernisse.filter(
+        h => h.getroffen || h.m < spiel.strecke || h.m > bis);
     frageZeigen(frage);
     return true;
 }
 
-function frageZeigen(frage) {
+/* `nurVorschau` zeigt die Frage OHNE Antworten und ohne Uhr - sie laeuft
+   dann ja noch nicht. Die Antworten kommen erst am Tor; ihr Erscheinen ist
+   zugleich das Zeichen, dass das Fenster begonnen hat. */
+function frageZeigen(frage, nurVorschau) {
     document.getElementById('frage').innerText = frage.anzeige;
     document.getElementById('zusatz').innerText = frage.zusatz || '';
-    document.getElementById('fenster-rahmen').classList.add('an');
+    const rahmen = document.getElementById('fenster-rahmen');
     const kasten = document.getElementById('antworten');
+    if (nurVorschau) {
+        rahmen.classList.remove('an');
+        kasten.classList.add('aus');
+        kasten.innerHTML = '';
+        return;
+    }
+    rahmen.classList.add('an');
     kasten.classList.remove('aus');
     kasten.innerHTML = '';
     frage.antworten.forEach((a, i) => {
@@ -898,6 +952,7 @@ function antworten(idx) {
     }
 
     spiel.tor = null;
+    spiel.vorschau = null;
     frageWeg();
     if (wdh && LudiReview.laeuft(wdh) && wdhFertig()) beendeWiederholung();
 }
@@ -945,6 +1000,21 @@ function schritt(jetzt) {
     baueVoraus();
 
     // Tor erreicht?
+    /* DIE FRAGE KOMMT FRUEHER ALS DIE ANTWORTEN (Idee des Fachlehrers:
+       "wir koennten auch die naechste Frage direkt schon einblenden, aber
+       die Antworten erst, wenn man das Tor erreicht").
+       Damit wird das Fenster am Tor zu reiner DENKzeit: Gelesen ist schon
+       im Laufen. Es ist dieselbe Frage - sie wird hier gebaut und am Tor
+       nur noch herausgereicht, sonst stuende am Tor etwas anderes als in
+       der Vorschau. */
+    if (!spiel.tor && !spiel.vorschau && (!wdh || !LudiReview.laeuft(wdh))) {
+        const naechstes = spiel.tore.find(t => !t.benutzt);
+        if (naechstes && naechstes.m - spiel.strecke <= spiel.v * VORSCHAU + 3.0) {
+            const frage = LudiFragen.naechste(zieher);
+            if (frage) { spiel.vorschau = frage; frageZeigen(frage, true); }
+        }
+    }
+
     if (!spiel.tor && (!wdh || !LudiReview.laeuft(wdh))) {
         const t = spiel.tore.find(t => !t.benutzt && t.m - spiel.strecke <= 3.0);
         if (t) { t.benutzt = true; if (!torOeffnen()) { ende(); return; } }
@@ -1087,7 +1157,7 @@ function starten(gefiltert, stufen) {
         sprungY: 0, sprungV: 0, amBoden: true, duckt: false, duckBis: 0,
         hindernisse: [], tore: [],
         naechstesHindernis: HIND_ABSTAND_MIN, naechstesTor: 0,
-        tor: null, richtig: 0, gesamt: 0
+        tor: null, vorschau: null, richtig: 0, gesamt: 0
     });
 
     document.getElementById('startbild').classList.add('weg');
@@ -1237,7 +1307,7 @@ window.IssaCurrit = {
         SPRUNG_SCHEITEL, SPRUNG_FLUGZEIT, SCHWERKRAFT, SPRUNG_V0,
         V_MAX, V_MIN, V_START, BONUS, MALUS, TOR_INTERVALL, ZEITLUPE,
         LAUF_DAUER, HERZEN, HIND_ABSTAND_MIN, HIND_ABSTAND_MAX, TOR_SCHUTZ,
-        BAND_VERHAELTNIS, F_IM_BAND, ISSA_X, STRECKE_LEITER,
+        BAND_VERHAELTNIS, F_IM_BAND, ISSA_X, STRECKE_LEITER, REAKTION, VORSCHAU,
         FENSTER_MIN, FENSTER_MAX, DENKZEIT, DENKZEIT_SONST, LESETEMPO
     },
     zustand: () => ({ F, bandB, bandH }),

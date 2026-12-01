@@ -914,6 +914,46 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
       unterschätzt (Median 2 statt 6); sie hätte einen zu kleinen Zuschlag ergeben.
       Gemessen wurde deshalb mit der **Spielfunktion selbst** (`fensterFuer`), nicht mit
       einem Nachbau. Dieselbe Lehre wie beim Formenkatalog: Ein Nachbau misst den Nachbau.
+  - **NACH EINEM TOR MUSS ANLAUF BLEIBEN** (aus dem Unterricht gemeldet: „nach Toren
+    kommt manchmal zu schnell ein Hindernis oder ein weiteres Tor, da die
+    Zeitverlangsamung noch nicht abgelaufen ist"). **Die Ursache war Geometrie, keine
+    Zahl**, und sie betraf beides:
+    - **Während des Fensters läuft Issa in Zeitlupe weiter**, und zwar erheblich: bei
+      6 m/s und einer Verbform **9,7 m**, bei 10,4 m/s **16,9 m**. Der feste
+      Schutzbereich (`TOR_SCHUTZ` ±5 m, vom Tor aus) reichte ab der Auslösung nur 8 m.
+      Nötig wären je nach Tempo **9 bis 27 m** – eine feste Zahl kann das nie leisten.
+      Jetzt rechnet `blindeStrecke(dauer)` beim Öffnen des Tores aus, wie weit sie kommt,
+      **ohne ausweichen zu können** (Zeitlupenweg + Reaktionsstrecke + halbe
+      Hindernisbreite), und räumt genau das frei. **Entfernt, nicht verschoben**: Ein
+      verschobenes Hindernis landete womöglich auf dem nächsten.
+    - **Das nächste Tor wurde beim AUSLÖSEN gesetzt, nicht beim Antworten.** Issa rückte
+      während des Fensters darauf zu, und aus den gewollten 5 s Laufzeit wurden gemessen
+      **immer 3,6** – bei jedem Tempo, weil beides linear mit v wächst. **Deshalb fällt es
+      auch nicht als Tempo-Problem auf.** Jetzt 4,6 bis 4,7 s (die Lücke zu 5,0 ist die
+      Auslösung 3 m vor dem Tor).
+  - **DIE FRAGE KOMMT FRÜHER ALS DIE ANTWORTEN** (Idee des Fachlehrers). Zwei Sekunden
+    Laufzeit vor dem Tor steht Aufgabe und Wort schon da, ohne Antworten und ohne Uhr;
+    am Tor kommen die Antworten dazu, und ihr Erscheinen ist zugleich das Zeichen, dass
+    das Fenster läuft. **Damit wird das Fenster zu reiner Denkzeit** – gelesen ist schon
+    im Laufen.
+    - **Es muss DIESELBE Frage sein.** Die Vorschau baut sie und reicht sie am Tor nur
+      heraus; zöge das Tor eine neue, stünde dort etwas anderes als eben noch – schlimmer
+      als gar keine Vorschau. `test-issacurrit.js` paart sie je Tor.
+  - **DREI MAL HAT MEINE PROBE DAS FALSCHE GEMESSEN**, und alle drei Fehler sind
+    derselbe: Sie misst nicht dort, wo der Fehler wirkt.
+    1. Die erste Vorschau gegen das **letzte** Tor verglichen – „ANDERE Frage!", obwohl
+       alles stimmte. Gepaart werden muss je Tor.
+    2. Den Hindernisabstand **nach** dem Antworten gemessen. Der Schaden wirkt aber
+       *während* des Fensters: Dort wird sie getroffen, weil ihre Finger auf den Antworten
+       liegen. Gezählt werden jetzt die Treffer bei offenem Fenster.
+    3. Die Laufzeit gegen eine Schwelle von 4,25 s geprüft. Der Steuermann antwortet immer
+       richtig, läuft also auf Höchsttempo, und dort ergibt der Schaden 4,2 s – knapp
+       darunter, also mal rot und mal grün. Jetzt wird **exakt statt statistisch** geprüft:
+       Solange ein Tor offen ist, darf das nächste noch nicht stehen.
+    - **Und der Takter antwortete SOFORT.** Damit war das Fenster nie wirklich offen, und
+       beide Schäden schlüpften durch. Er wartet jetzt bis zu 65 % des Fensters, wie ein
+       Mensch. **Ein Takter, der schneller ist als jeder Schüler, prüft die Hälfte des
+       Spiels nicht.**
   - **DIE HUD-LEISTE BRAUCHT EINEN EIGENEN GRUND, und das hat `pruefe-theme.js` gefunden,
     nicht das Auge.** Sie stand als cremefarbene Schrift mit Schattenwurf direkt auf dem
     Band – seit die Gasse dort hellen Putz zeigt, Kontrast **1,15**. Jetzt ein dunkler
