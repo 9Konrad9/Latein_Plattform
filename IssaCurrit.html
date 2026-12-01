@@ -1240,7 +1240,7 @@ function endbildZeigen(nachWdh, rekord) {
     const knopf = document.getElementById('knopf-wdh');
     if (!nachWdh && offen > 0) {
         knopf.style.display = '';
-        knopf.innerText = LudiReview.knopfText(wdh);
+        knopf.innerText = LudiReview.knopfText(wdh, 'Frage', 'Fragen');
     } else {
         knopf.style.display = 'none';
     }

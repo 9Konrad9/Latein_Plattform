@@ -127,8 +127,16 @@ const LudiReview = (function () {
     /* Beschriftung des Knopfes am Rundenende. Die Spiele zählen
        Verschiedenes - Wörter, Formen, Fälle, Fragen -, deshalb kommt das
        Wort von aussen, in Einzahl und Mehrzahl. */
+    /* Die Beschriftung haben VORGABEN. Ohne sie stand auf dem Knopf
+       „1 undefined wiederholen" - aus dem Unterricht gemeldet, mit
+       Bildschirmfoto (Issa currit, Dezember 2026). Eine Textfunktion, die
+       bei fehlendem Argument stillschweigend „undefined" ausgibt, ist eine
+       Falle für jedes nächste Spiel; sie faellt auch keinem Test auf, denn
+       es stuerzt ja nichts. */
     function knopfText(w, einzahl, mehrzahl) {
         var n = w.fehler.length;
+        einzahl = einzahl || 'Frage';
+        mehrzahl = mehrzahl || 'Fragen';
         return '📚 ' + n + ' ' + (n === 1 ? einzahl : mehrzahl) + ' wiederholen';
     }
 
