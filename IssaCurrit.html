@@ -17,6 +17,7 @@
 <script src="review.js"></script>
 <script src="fragen.js"></script>
 <script src="lessonFilter.js"></script>
+<script src="nacharbeit.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
     html, body {
@@ -954,7 +955,19 @@ function antworten(idx) {
     spiel.tor = null;
     spiel.vorschau = null;
     frageWeg();
-    if (wdh && LudiReview.laeuft(wdh) && wdhFertig()) beendeWiederholung();
+    /* IN DER WIEDERHOLUNG KOMMT DAS NAECHSTE TOR VON HIER, nicht aus der
+       Schleife: Dort sind beide Stellen mit `!LudiReview.laeuft(wdh)`
+       abgeriegelt, weil Issa waehrend der Wiederholung gar nicht laeuft.
+       Hier stand `if (wdhFertig()) beendeWiederholung()`, und wdhFertig()
+       fragte `LudiReview.offen(wdh)` - also `liste.length`, eine
+       KONSTANTE waehrend der Runde. Also wurde es niemals wahr, und nach
+       genau EINER Wiederholungsfrage stand das Spiel still: kein Tor,
+       keine Strecke, kein Ende, kein Fehler. Dieselbe Klasse wie der
+       durchlaessige Boden in IssaJump - "fuehrt es irgendwohin?" hat
+       keiner gefragt. */
+    if (wdh && LudiReview.laeuft(wdh)) {
+        if (!torOeffnen()) beendeWiederholung();
+    }
 }
 
 // =====================================================================
@@ -1169,12 +1182,13 @@ function starten(gefiltert, stufen) {
     requestAnimationFrame(schritt);
 }
 
-function wdhFertig() {
-    return LudiReview.offen(wdh) <= 0 && !spiel.tor;
-}
-
 function beendeWiederholung() {
     LudiReview.beenden(wdh);
+    /* Die Runde im Spiel IST die Nacharbeit - wer sie durchgeht, hat seine
+       Fehler wiederholt, und der Riegel faellt. Das Quiz in nacharbeit.js
+       ist nur fuer den Fall da, dass jemand sie wegklickt. Sonst arbeitete
+       er dieselben Fragen zweimal nach. */
+    if (typeof LudiNacharbeit !== 'undefined') LudiNacharbeit.loeschen();
     spiel.laeuft = false;
     endbildZeigen(true);
 }
@@ -1193,6 +1207,17 @@ function ende() {
         LudiProgress.saveGameResult('issacurrit', spiel.richtig, spiel.gesamt);
         rekord = LudiProgress.recordBest('issacurrit', 'strecke', Math.floor(spiel.strecke));
         merkeTrophaeen(rekord.unlock);
+    }
+    /* Was danebenging, bleibt als Schuld liegen - bis es nachgearbeitet
+       ist, startet weder eine neue Runde noch ein anderes Spiel
+       (Entscheidung des Fachlehrers, Dezember 2026). Die Frage liegt in
+       genau der Form, die fragen.js ohnehin baut. */
+    if (typeof LudiNacharbeit !== 'undefined') {
+        LudiNacharbeit.hinterlegen('issacurrit', 'Issa currit',
+            LudiReview.gemerkte(wdh).map(function (f) {
+                return { aufgabe: f.zusatz, wort: f.anzeige,
+                         antworten: f.antworten, richtig: f.richtig };
+            }));
     }
     endbildZeigen(false, rekord);
 }

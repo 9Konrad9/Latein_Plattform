@@ -83,6 +83,11 @@ const LudiReview = (function () {
        gehoert ihr, nicht diesem Modul. Lesend, nicht zum Umbauen. */
     function liste(w) { return w.liste; }
 
+    /* Die gemerkten Fehler selbst - fuer nacharbeit.js, das sie am
+       Rundenende als Schuld hinterlegt. Lesend, nicht zum Umbauen; wie
+       `liste` oben. */
+    function gemerkte(w) { return w.fehler; }
+
     /* Startet die zweite Runde und gibt den ersten Gegenstand zurück.
        Gemischt, damit die Reihenfolge nicht die der Fehler ist - sonst
        verrät sie, welche zusammengehörten. */
@@ -161,6 +166,7 @@ const LudiReview = (function () {
         anzahl: anzahl,
         offen: offen,
         liste: liste,
+        gemerkte: gemerkte,
         start: start,
         naechste: naechste,
         beenden: beenden,
