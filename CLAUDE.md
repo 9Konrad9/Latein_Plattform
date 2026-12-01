@@ -196,6 +196,61 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
   genau deshalb funktioniert es, obwohl die Spiele Verschiedenes merken (eine Vokabel,
   eine ganze Runde, eine Frage samt Fragetyp). Was NICHT dort liegt: wie eine Frage
   aussieht, wie sie wieder gestellt wird, und was während der Wiederholung ruht.
+- `nacharbeit.js` – **der Riegel: erst die Fehler, dann das nächste Spiel** (Dezember 2026,
+  Entscheidung des Fachlehrers: „Bevor die falschen Antworten nicht wiederholt sind – und zwar
+  in Form eines Multiplechoice-Quiz, kann keine neue Runde oder ein anderes Spiel gestartet
+  werden. Die Kinder sollen spielen dürfen, aber das Lernen darf nicht in den Hintergrund
+  treten.").
+  `LudiNacharbeit.hinterlegen(spielId, titel, fragen)` legt am Rundenende ab, was danebenging;
+  `offen()`, `loeschen()`, `zeigen(fertig)`.
+  - **WARUM NICHT IN `review.js`:** Dort liegt die Buchführung EINER Runde, im Speicher, und
+    der gemerkte Gegenstand ist für das Modul undurchsichtig – genau deshalb trägt es zehn
+    verschiedene Spiele. Hier geht es um eine Schuld, die das Spiel ÜBERLEBT und im
+    `localStorage` liegt. **Zwei Lebensdauern gehören nicht in eine Datei.**
+  - **EINE ZEILE JE SPIEL**, weil der Riegel an zwei Stellen hängt, die es ohnehin gibt: dem
+    **Laden der Seite** und **`LessonFilter.show`**, durch das jedes Spiel seine Runde startet.
+    Kein Spiel muss von der Nacharbeit wissen. Dieselbe Überlegung wie bei der Vokabelzeit –
+    **was sich mit einer Zeile je Spiel wieder ausbauen lässt, darf man ausprobieren.**
+  - **Nicht auf Silentium und Achievements** (begründete Ausnahmen, im Test festgehalten):
+    Das eine ist das Werkzeug der Lehrkraft, das andere das Ansehen eigener Trophäen. Beides
+    ist kein Spielen, und es zu sperren wäre Schikane.
+  - **MULTIPLE CHOICE, WEIL MAN DAMIT IMMER FERTIG WERDEN KANN.** Ein Nachholfenster, aus dem
+    jemand nicht herauskommt, weil er eine Form nicht weiß, wäre eine Falle – und die Kinder
+    hätten recht, sich darüber zu ärgern. Eine falsche Antwort zeigt die richtige und kommt
+    **zurück in die Schlange**: Eine Sperre, die man durch Raten auflöst, ist keine.
+  - **DIE RUNDE IM SPIEL BLEIBT DER ANGENEHME WEG.** Wer sie durchgeht, hat seine Fehler
+    wiederholt, und `beendeWiederholung()` löscht die Schuld. Das Quiz ist für den da, der sie
+    wegklickt – sonst arbeitete jemand dieselben Fragen zweimal nach.
+  - **Die Fragen liegen in der Form, die `fragen.js` ohnehin baut**: `{ aufgabe, wort,
+    antworten[], richtig }`. Unbrauchbares wird verworfen, nicht aufgefüllt – lieber keine
+    Nacharbeit als eine, die niemand lösen kann. Zweites Hinterlegen **addiert**, sonst
+    sammelte sich still ein Stapel an, den niemand mehr abträgt.
+  - **Der Stilblock steht im Modul, nicht in `theme.css`** – die Schicht liegt über JEDER
+    Seite, auch über den fünf, die `theme.css` gar nicht einbinden, und muss deshalb ohne die
+    Theme-Variablen auskommen. `.nacharbeit-btn` steht als begründete Ausnahme in
+    `KNOEPFE_MIT_GRUND`. Kontraste gemessen: Text auf dem Blatt **11,22**, Titel 5,86,
+    Hinweis 6,65, Knopf in Ruhe 13,04, weiß auf „richtig" 5,32, auf „falsch" 7,51.
+    **Drei dieser Zahlen hatte ich zuerst hingeschrieben, zwei davon falsch.**
+  - **DER FEHLER IM MODUL SELBST, den erst der Test fand:** Hier stand
+    `if (!daten || laeuftGerade) { fertig(); }` – und damit war der Riegel offen. Wer auf der
+    Seite HINTER dem laufenden Quiz „Runde starten" antippte, bekam die Lektionsauswahl
+    darunter aufgeblendet. Der Rückruf wird jetzt aufgehoben und erst nach dem Quiz gerufen.
+    Gefunden hat ihn eine Probe, die fragt, ob die Auswahl **wirklich aufgeht** – eine Probe am
+    Rückruf wäre auch grün gewesen, wenn gar nichts erschiene.
+  - **DIE EINZIGE LÜCKE, DIE ER HÄTTE:** ein Knopf, der mit derselben Lektionsauswahl direkt
+    neu startet, ohne `LessonFilter.show`. Heute geht jeder Neustart der Spiele, die eine
+    Schuld erzeugen können, über `promptLessonsAndStart` – nachgesehen, nicht angenommen, und
+    am Verhalten festgenagelt. **Wer ein weiteres Spiel anhängt, prüft seinen Neustart-Knopf
+    mit.**
+  - **Gebaut ist die Schuld-Erzeugung bisher NUR in Issa currit.** Der Riegel liegt dagegen
+    schon auf allen 18 Seiten – er kostet ja nichts, solange niemand etwas hinterlegt. Die
+    elf übrigen Spiele merken Verschiedenes (eine Vokabel, eine ganze Runde, einen Satz, einen
+    Fall); für die acht Multiple-Choice-Spiele ist die Übersetzung mechanisch, für Arcus,
+    Pendel und ViaRomana ist erst zu entscheiden, WAS dort die Frage ist („Welches Wort ist
+    das Subjekt?" mit dem Satz als Gegenstand wäre der naheliegende Zuschnitt).
+  - `test-nacharbeit.js` prüft sieben Dinge am Verhalten, `gegenprobe-nacharbeit.js` baut
+    **zehn** Schäden ein und findet alle – zwei davon sind die beiden echten Fehler von heute.
+
 - **Der Caesar-Wortschatz** (Oktober 2026) steht in `vocabulary.js` unter **`lesson: 36` bis
   `43`** – eine Stufe je Kapitel von *Bellum Gallicum* I 1–8, hinter T1–T4. Sie schalten die
   ganze Formenlehre frei, was für die Lektüre richtig ist. **84 Einträge**: 43 Substantive,
@@ -1022,6 +1077,22 @@ praktisch nie, und der Schwierigkeitsgrad wächst automatisch mit der Lektionsau
       Wand weg, und ein zu harter Schatten machte aus dem Lauf ein Scherenschnitt-Theater.
     - Dazu ein **Bodenschatten** unter Issa und unter jedem Stand, der mit der Sprunghöhe
       schrumpft.
+  - **DIE WIEDERHOLUNGSRUNDE HING NACH GENAU EINER FRAGE** (Dezember 2026, gefunden beim
+    Bauen der Nacharbeit – vom Test, nicht vom Lesen). In der Schleife sind **beide**
+    Tor-Stellen mit `!LudiReview.laeuft(wdh)` abgeriegelt, weil Issa während der
+    Wiederholung gar nicht läuft; das erste Tor öffnete `wiederholungStarten()`, und danach
+    öffnete **niemand** das nächste. Beenden konnte sich die Runde auch nicht:
+    `wdhFertig()` fragte `LudiReview.offen(wdh)`, also `liste.length` – eine **KONSTANTE**
+    während der Runde, die nie 0 wird.
+    **Kein Tor, keine Strecke, kein Ende, kein Fehler, kein roter Banner.** Dieselbe Klasse
+    wie der durchlässige Boden in IssaJump: Das Spiel lief einwandfrei weiter und war
+    trotzdem nicht zu beenden. Das nächste Tor kommt jetzt aus `antworten()`, und
+    `wdhFertig()` ist ersatzlos weg – `torOeffnen()` gibt selbst `false`, wenn
+    `LudiReview.naechste()` nichts mehr liefert.
+    **Warum zwölf Proben es nicht fanden:** `test-issacurrit.js` taktet den Lauf, aber die
+    Wiederholungsrunde prüfte nur `test-wiederholung.js` – und der stellt genau EINE Frage,
+    um zu sehen, ob der Vokabelkasten schweigt. Eine Runde, die bei der ersten Frage stehen
+    bleibt, besteht diese Probe.
   - **Trophäe *Weitläuferin* 🏃**, sechs Stufen (120/180/240/300/350/400 → jetzt
     150/220/290/360/420/480). **Sechs, nicht sieben**: Der Lauf ist zeitlich begrenzt und
     vmax gedeckelt, weiter als rund 480 m kommt niemand. Steht in `FIXED_ACHIEVEMENTS`
