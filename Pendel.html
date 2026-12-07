@@ -266,8 +266,8 @@
             showRound();
         }
 
-        function showRound(forced) {
-            currentRound = forced || buildRound();
+        function showRound() {
+            currentRound = buildRound();
             currentStep = 'sub';
             roundHadError = false;
             stepHadError = false;
@@ -329,7 +329,9 @@
                 sub: "Schritt 1: Finde das Subjekt!",
                 praed: "Schritt 2: Jetzt nach hinten zum Prädikat!",
                 obj: "Schritt 3: Und zurück zum Objekt!",
-                dat: "Schritt 3: Und zurück zum Dativobjekt!"
+                dat: currentRound.tokens.some(t => t.role === 'obj')
+                    ? "Schritt 4: Und noch das Dativobjekt!"
+                    : "Schritt 3: Und zurück zum Dativobjekt!"
             };
             document.getElementById('instruction-line').innerText = texts[currentStep] || '';
         }
@@ -337,7 +339,9 @@
         function updateStepPills() {
             const order = ['sub', 'praed', currentStep === 'dat' ? 'dat' : 'obj', 'done'];
             const objPill = document.getElementById('pill-obj');
-            objPill.innerText = currentStep === 'dat' || currentRound.tokens.some(t => t.role === 'dat') ? '3. Dativobjekt' : '3. Objekt';
+            const mitAkk = currentRound.tokens.some(t => t.role === 'obj');
+            const mitDat = currentRound.tokens.some(t => t.role === 'dat');
+            objPill.innerText = mitAkk && mitDat ? '3. Objekte' : mitDat ? '3. Dativobjekt' : '3. Objekt';
 
             const currentPos = order.indexOf(currentStep === 'dat' ? 'dat' : currentStep);
             const ids = { sub: 'pill-sub', praed: 'pill-praed', obj: 'pill-obj', dat: 'pill-obj', done: 'pill-done' };
@@ -437,6 +441,11 @@
                 if (hasAkkObj) { currentStep = 'obj'; updateInstruction(); updateStepPills(); }
                 else if (hasDatObj) { currentStep = 'dat'; updateInstruction(); updateStepPills(); }
                 else { finishRound(); }
+            } else if (currentStep === 'obj' && currentRound.tokens.some(t => t.role === 'dat')) {
+                /* Verben wie dare (jemandem etwas geben) haben BEIDE Objekte.
+                   Vorher endete die Runde nach dem Akkusativ, und ein Klick auf
+                   den Dativ zählte im Objekt-Schritt als Fehler. */
+                currentStep = 'dat'; updateInstruction(); updateStepPills();
             } else if (currentStep === 'obj' || currentStep === 'dat') {
                 finishRound();
             }

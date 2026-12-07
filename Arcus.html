@@ -380,19 +380,12 @@
             activePool = filteredPool;
             maxSelectedLesson = selectedLessonNumbers ? Math.max(...selectedLessonNumbers) : 999;
 
-            if (maxSelectedLesson < SentenceEngine.ACI_LESSON) {
-                alert('Der AcI wird erst in Lektion ' + SentenceEngine.ACI_LESSON + ' eingeführt. Bitte wähle mindestens Lektion ' + SentenceEngine.ACI_LESSON + ' mit aus.');
-                return;
-            }
-
             nounPool = activePool.filter(v => v.type === 'noun' && SentenceEngine.nomenTauglich(v));
             verbPool = activePool.filter(v => v.type === 'verb' && SentenceEngine.verbTauglich(v));
 
-            if (!SentenceEngine.buildAcI({ nounPool, verbPool, maxLesson: maxSelectedLesson })) {
-                alert('In den ausgewählten Lektionen lässt sich noch kein AcI bilden. Bitte wähle weitere Lektionen mit aus.');
-                return;
-            }
-
+            /* Lektionssperre und Bauprobe macht startGame() - passend zum
+               gewählten Modus. Hier stand eine AcI-Probe für ALLE Modi, und
+               wer Participium coniunctum mit nur L18 übte, wurde abgewiesen. */
             startGame();
         });
     }
@@ -447,8 +440,8 @@
         return p === -1 ? -1 : currentRound.tokens[p].head;
     }
 
-    function showRound(forced) {
-        currentRound = forced || buildRound();
+    function showRound() {
+        currentRound = buildRound();
         if (!currentRound) { alert('Es ließ sich kein Satz bilden. Bitte wähle weitere Lektionen mit aus.'); return; }
 
         currentStep = MODI[modus].schritte[0];
@@ -697,12 +690,17 @@
         setTimeout(finishRound, richtig ? 350 : 850);
     }
 
+    function uebungsVerb(runde) {
+        if (runde.infLemma) return runde.infLemma;
+        const p = (runde.tokens || []).find(t => t.role === 'partizip');
+        return p ? p.lemma : runde.verbLemma;
+    }
+
     function melde(kategorie, richtig) {
-        // Die Wiederholungsrunde zaehlt NICHT in den Vokabelkasten.
-        // Entscheidung des Fachlehrers: Wer ein Wort erst im zweiten Anlauf
-        // und mit der Antwort noch im Kopf trifft, hat es nicht gekonnt -
-        // sonst ginge der Fortschritt zu schnell.
-        LudiProgress.recordVocabAttempt(currentRound.infLemma, richtig);
+        // Geübt wird das Verb der Konstruktion: beim AcI der Infinitiv, beim
+        // Partizip das Partizipverb. buildParticipium liefert kein infLemma -
+        // vorher landete deshalb jeder Treffer unter "undefined" im Kasten.
+        LudiProgress.recordVocabAttempt(uebungsVerb(currentRound), richtig);
         // Die Achievement-Zaehler laufen in der Wiederholung WEITER - anders als
         // der Vokabelkasten eine Zeile darueber. Das ist Absicht, kein Vergessen
         // (Entscheidung des Fachlehrers): Der Kasten steuert, welches Wort wie oft

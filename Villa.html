@@ -159,15 +159,22 @@
 
         // Reguläre a-/o-Deklination-Adjektive (-us/-a/-um-Muster)
         function declineAdjectiveUO(adjObj, genKey, caseIdx, numIdx) {
-            let latin = adjObj.latin;
-            let stem = "";
-            let nomM = "";
-
-            if (latin.includes("miser")) { stem = "miser"; nomM = "miser"; }
-            else if (latin.includes("pulcher")) { stem = "pulchr"; nomM = "pulcher"; }
-            else if (latin.includes("noster")) { stem = "nostr"; nomM = "noster"; }
-            else if (latin.includes("vester")) { stem = "vestr"; nomM = "vester"; }
-            else { stem = latin.split(",")[0].replace("us", ""); nomM = stem + "us"; }
+            /* Stamm aus dem Lemma. Vorher stand hier eine Liste von vier
+               er-Adjektiven, und alles andere bekam "-us" abgeschnitten
+               und wieder angehängt - daraus wurden *sacerus*, *āterus*,
+               *multīus*, *quant?us*, *exter()us*. */
+            const teile = adjObj.latin.split(",").map(t => t.trim());
+            const erstes = teile[0].replace(/\?/g, "").replace(/\(us\)$/, "");
+            let stem, nomM;
+            if (istPluraleTantum(adjObj)) {            // multī, -ae, -a
+                stem = erstes.slice(0, -1); nomM = erstes;
+            } else if (/us$/.test(erstes)) {           // bonus, -a, -um
+                stem = erstes.slice(0, -2); nomM = erstes;
+            } else if (teile[1] && !teile[1].startsWith("-") && teile[1].endsWith("a")) {
+                stem = teile[1].slice(0, -1); nomM = erstes;   // sacer, sacra / miser, misera
+            } else {                                   // exter(us), -a, -um
+                stem = erstes; nomM = erstes;
+            }
 
             const endings = {
                 "m.": { "Sg": [nomM, "ī", "ō", "um", "ō"], "Pl": ["ī", "ōrum", "īs", "ōs", "īs"] },
@@ -178,6 +185,12 @@
             let e = numIdx===0 ? endings[genKey]["Sg"][caseIdx] : endings[genKey]["Pl"][caseIdx];
             if (caseIdx===0 && numIdx===0 && genKey==="m.") return nomM;
             return stem + e;
+        }
+
+        /* Adjektive, die es nur im Plural gibt (multī, cūnctī, paucī …):
+           Sie werden nur im Plural gefragt - eine Singularform gibt es nicht. */
+        function istPluraleTantum(adjObj) {
+            return /ī$/.test(adjObj.latin.split(",")[0].trim());
         }
 
         // i-Deklination-Adjektive (zwei-, drei- und einendig) - deutlich häufiger als
@@ -281,10 +294,16 @@
                 alert("Fehler: Kein Vokabelpool ausgewählt!"); return;
             }
 
-            nounPool = activePool.filter(v => v.type === "noun" && !v.middle.includes("Pl."));
+            /* Nur Nomen, deren gefragte Formen es gibt: Bei vīs fehlt der
+               Genitiv Singular, bei rēs pūblica oder Circus Maximus alles außer
+               Nominativ und Genitiv Singular. Sonst stand "null" auf dem Schirm. */
+            nounPool = activePool.filter(v => v.type === "noun" && !v.middle.includes("Pl.") && nomenVollstaendig(v));
             // Numerale (indeklinabel oder mit völlig eigener Deklination wie duo/trēs/mīlle)
             // passen nicht zu einem KNG-Kongruenz-Spiel und werden grundsätzlich ausgeschlossen.
-            const realAdjectives = v => v.type === "adjective" && (v.gram_class === "a-/o-Deklination" || v.gram_class === "i-Deklination");
+            // Komparative (interior) folgen nicht der i-Deklination und bleiben
+            // draußen - wie ulterior und īnferior beim Caesar-Wortschatz.
+            const realAdjectives = v => v.type === "adjective" && (v.gram_class === "a-/o-Deklination" || v.gram_class === "i-Deklination")
+                                     && !/ior$/.test(v.latin.split(",")[0].trim());
             if (adjMode === 'uo') {
                 adjPool = activePool.filter(v => realAdjectives(v) && v.gram_class !== "i-Deklination");
             } else if (adjMode === 'i') {
@@ -317,6 +336,11 @@
            sofort in die Knoepfe geschrieben. Damit liess sich keine Frage ein
            zweites Mal stellen - fuer die Wiederholungsrunde muss eine Runde
            ein Gegenstand sein, den man aufheben kann. */
+        function nomenVollstaendig(n) {
+            const d = NounEngine.decline(n);
+            return ['sg', 'pl'].every(z => ['nom', 'gen', 'akk'].every(k => d[z] && d[z][k]));
+        }
+
         function baueRunde() {
             const noun = nounPool[Math.floor(Math.random() * nounPool.length)];
             const adj = adjPool[Math.floor(Math.random() * adjPool.length)];
@@ -324,9 +348,13 @@
             // Nur erlaubte Fälle (Nom, Gen, Akk) auswählen
             const faelle = erlaubteFaelle();
             const caseIdx = faelle[Math.floor(Math.random() * faelle.length)];
-            const numIdx = Math.floor(Math.random() * erlaubteNumeri());
+            const nurPlural = istPluraleTantum(adj);
+            const zufallsNumerus = () => nurPlural ? 1 : Math.floor(Math.random() * erlaubteNumeri());
+            const numIdx = zufallsNumerus();
 
-            const nounGender = noun.middle.split(" ")[1] || "m.";
+            // Das Geschlecht kommt aus der Engine: middle.split(" ")[1] ergab bei
+            // "reī pūblicae f." das Wort "pūblicae" und daraus "m.".
+            const nounGender = NounEngine.decline(noun).gender + ".";
             const declinedNoun = declineNoun(noun, caseIdx, numIdx);
             const korrekt = declineAdjective(adj, nounGender, caseIdx, numIdx);
 
@@ -337,7 +365,7 @@
             while (wrongPool.length < 3 && safety < 50) {
                 safety++;
                 const randCase = faelle[Math.floor(Math.random() * faelle.length)];
-                const randNum = Math.floor(Math.random() * erlaubteNumeri());
+                const randNum = zufallsNumerus();
                 const randGen = ["m.", "f.", "n."][Math.floor(Math.random() * 3)];
 
                 const fakeForm = declineAdjective(adj, randGen, randCase, randNum);
@@ -355,10 +383,10 @@
             };
         }
 
-        function nextQuestion(forced) {
+        function nextQuestion() {
             roundLocked = false;
 
-            const r = forced || baueRunde();
+            const r = baueRunde();
             currentRound = r;
             currentVillaAdj = r.adj;
             currentCorrectAnswer = r.correct;

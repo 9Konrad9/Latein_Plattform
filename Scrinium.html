@@ -1125,7 +1125,9 @@ function einsortieren(el, fach) {
 function legeInsFach(el, fach) {
     if (fach.classList.contains('sitzt')) {
         melde('Das Fach stimmt schon – das bleibt so.');
-        zurueck(el);
+        // Kam es aus einem anderen Fach, gehört es dorthin zurück - nicht
+        // aufs Pult, denn dort zählt es weiter als gelegt.
+        if (el._fach) setzeInsFach(el, el._fach); else zurueck(el);
         return;
     }
     const vorher = fach._rolle;
@@ -1204,6 +1206,11 @@ function pruefeParadigma() {
 
 function paradigmaGeschafft() {
     paradigmaFertig++;
+    /* Der Paradigma-Modus endet nie in ende(), wo saveGameResult steht -
+       ohne diesen Vermerk zählte er nicht für Weitgereist. */
+    if (typeof LudiProgress !== 'undefined' && LudiProgress.markiereGespielt) {
+        LudiProgress.markiereGespielt('scrinium');
+    }
     const ohneFehler = paradigmaRunden === 1;
     melde(ohneFehler
         ? 'Vollständig – und auf Anhieb richtig!'
@@ -1298,9 +1305,17 @@ function ende() {
     }
 }
 
-/* Beim Drehen oder Groessenwechsel liegen die Rollen sonst daneben. */
+/* Beim Drehen oder Groessenwechsel liegen die Rollen sonst daneben.
+   Ein Pergament, das im Paradigma-Modus schon im Fach liegt, bleibt dort -
+   vorher sprang es beim Drehen sichtbar auf den Haufen zurueck, zaehlte
+   aber weiter als gelegt. */
 window.addEventListener('resize', () => {
-    plaetze.forEach(p => { if (p.rolle) { legeAufPlatz(p.rolle, p); passeSchriftAn(p.rolle); } });
+    plaetze.forEach(p => {
+        if (!p.rolle) return;
+        legeAufPlatz(p.rolle, p);
+        passeSchriftAn(p.rolle);
+        if (p.rolle._fach) setzeInsFach(p.rolle, p.rolle._fach);
+    });
 });
 </script>
 </body>

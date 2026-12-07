@@ -6,7 +6,6 @@
     <title>Silentium - Die stille Stunde</title>
     <script src="fehlerbanner.js"></script>
     <script src="zoomsperre.js"></script>
-    <script src="progress.js"></script>
     <link rel="stylesheet" href="theme.css">
     <style>
         /* Vollbild-Werkzeug wie Bomba und die Fliegenklatsche: Es gehoert keiner
@@ -613,7 +612,7 @@ function zeichneBuch(ziel, nurNeue) {
             // er kann beim ersten Platz kommen oder beim elften. Statt einer
             // Zahl, die nicht mehr stimmt, steht dort, wie oft er kommt.
             const hinweis = g.chance
-                ? 'ab ' + Math.round(g.ankunft / 60) + ' Min, mit Glück'
+                ? 'ab ' + mmss(g.ankunft) + ' Min, mit Glück'
                 : 'kommt ' + haeufigkeitswort(g.gewicht);
             karte.innerHTML = '<span class="lat">?</span><span class="kultur">noch nicht dagewesen · ' +
                 hinweis + '</span>';
@@ -1035,7 +1034,7 @@ function anzeigeAuffrischen() {
         Math.floor(Math.max(0, stilleSeit) / 60) + ' Min';
     document.getElementById('restzeit').innerText = mmss(restSekunden);
     document.getElementById('besucherzahl').innerText =
-        anwesend.length + (anwesend.length === 1 ? ' Besucher' : ' Besucher');
+        anwesend.length + ' Besucher';
 }
 
 /* ---------- Szene ----------

@@ -270,14 +270,6 @@
         // contendere heisst ab Caesar "eilen", im Lehrgang "behaupten".
         let maxSelectedLesson = 999;
 
-        /* Die feste zweite Runde nach dem Rennen: Was danebenging, kommt noch
-           einmal - EIN Durchgang, nicht so lange, bis es sitzt. Sie zaehlt NICHT
-           in den Vokabelkasten (Entscheidung des Fachlehrers); die
-           Achievement-Zaehler laufen weiter.
-           Im Kartenmodus gibt es sie nicht: Der hat kein Ende, sondern laeuft,
-           bis jemand zurueck ins Menue geht - es gaebe also keinen Moment, an
-           dem man die Fehler anbieten koennte. */
-
         /* ============ DREI MODI ============
            'mc'         - das klassische Rennen mit vier Antworten, ohne Zeit je Karte
            'karten'     - reines Karteikartenlernen: aufdecken, selbst einschätzen.
@@ -511,11 +503,11 @@
                 wort: currentVocabItem.latin,
                 antworten: texte,
                 richtig: texte.indexOf(currentCorrectAnswer.trim()),
-                kategorie: { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' }[currentVocabItem.type] || null
+                kategorie: LudiProgress.wortartKategorie(currentVocabItem.type)
             };
         }
 
-        function nextQuestion(forced) {
+        function nextQuestion() {
             if (spielModus !== 'karten' && timeLeft <= 0) return;
 
             stoppeKartenUhr();
@@ -524,8 +516,7 @@
             // sitzen, erscheinen häufiger. Circus war das einzige Vokabelspiel,
             // das stattdessen gleichverteilt gewürfelt hat - Kastell, Principia
             // und Issa nutzen weightedPick seit jeher.
-            const item = forced
-                      || LudiProgress.weightedPick(activePool)
+            const item = LudiProgress.weightedPick(activePool)
                       || activePool[Math.floor(Math.random() * activePool.length)];
             currentVocabItem = item;
 
@@ -589,14 +580,14 @@
         function deckeAuf() {
             document.getElementById('question-display').innerHTML =
                 `Was bedeutet das Wort „${currentVocabItem.latin}“?` +
-                `<div class="karten-loesung">${currentVocabItem.meaning}</div>`;
+                `<div class="karten-loesung">${LudiBedeutung.fuer(currentVocabItem, maxSelectedLesson)}</div>`;
             document.getElementById('btn-aufdecken').style.display = 'none';
             document.getElementById('karten-urteil').style.display = 'grid';
         }
 
         function beurteileKarte(gewusst) {
             LudiProgress.recordVocabAttempt(currentVocabItem.latin, gewusst);
-            const kategorie = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' }[currentVocabItem.type];
+            const kategorie = LudiProgress.wortartKategorie(currentVocabItem.type);
             if (kategorie) {
                 const unlock = LudiProgress.recordCategoryAttempt(kategorie, gewusst);
                 if (unlock) AchievementToast.show(unlock);
@@ -647,7 +638,7 @@
 
             LudiProgress.recordVocabAttempt(currentVocabItem.latin, false);
             LudiNacharbeit.merken(frageSchnappschuss());
-            const kategorie = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' }[currentVocabItem.type];
+            const kategorie = LudiProgress.wortartKategorie(currentVocabItem.type);
             if (kategorie) LudiProgress.recordCategoryAttempt(kategorie, false);
 
             const ziel = currentCorrectAnswer.trim();
@@ -675,15 +666,14 @@
             const selectedText = selectedButton.textContent.trim();
             const targetAnswer = currentCorrectAnswer.trim();
             const isCorrect = (selectedText === targetAnswer);
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
+            // Die Wiederholung (nacharbeit.js) bucht nicht in den Kasten - nur diese Runde.
             LudiProgress.recordVocabAttempt(currentVocabItem.latin, isCorrect);
             if (!isCorrect) LudiNacharbeit.merken(frageSchnappschuss());
 
             // Der Zaehler laeuft in der Wiederholung weiter - Absicht, kein
             // Vergessen: Trophaeen zaehlen Fleiss, der Vokabelkasten steuert
             // die Auswahl.
-            const wordTypeToCategory = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' };
-            const category = wordTypeToCategory[currentVocabItem.type];
+            const category = LudiProgress.wortartKategorie(currentVocabItem.type);
             if (category) {
                 const unlock = LudiProgress.recordCategoryAttempt(category, isCorrect);
                 if (unlock) AchievementToast.show(unlock);
