@@ -400,6 +400,17 @@
            Dort steht is,ea,id auf L9, hic und ille auf L11, quī,quae,quod auf L16. */
         let maxSelectedLesson = 999;
 
+        /* Der Vokabelkasten ist nach dem vollen Lemma verschlüsselt
+           ("ego / mē", "hic, haec, hoc"). Die Runden tragen nur die Kurzform -
+           mit der allein entstanden Karteileichen, und "hic" traf das Adverb
+           hic ("hier"). Gesucht wird deshalb nur unter den Pronomina. */
+        function kastenSchluessel(kurz) {
+            if (typeof globalVocabularyPool === 'undefined') return null;
+            const e = globalVocabularyPool.find(v => v.type === 'pronoun' &&
+                v.latin.split(/[\/,]/)[0].trim() === kurz);
+            return e ? e.latin : null;
+        }
+
         function lektionVon(lemma) {
             if (typeof globalVocabularyPool === 'undefined') return 0;
             const e = globalVocabularyPool.find(v => v.latin === lemma);
@@ -627,6 +638,13 @@
         }
 
         function startPersonal() {
+            // ego, tū, nōs, vōs und die 1./2. Person kommen erst in Lektion 3.
+            const ab = lektionVon('ego / mē');
+            if (maxSelectedLesson < ab) {
+                alert("Die Personalpronomina ego, tū, nōs und vōs kommen erst in Lektion " + ab +
+                      " dran.\n\nBitte wähle die Lektionen entsprechend.");
+                return;
+            }
             const verbPool = activePool.filter(v => v.type === 'verb' && v.gram_class !== 'Deponens' && v.gram_class !== 'unregelmäßig (Passiv von facere)');
             const nounPool = activePool.filter(v =>
                 v.type === 'noun' && !v.latin.includes(' ') && !v.middle.includes('Pl.')
@@ -653,11 +671,11 @@
             showCase();
         }
 
-        function showCase(forced) {
+        function showCase() {
             roundLocked = false;
             document.getElementById('feedback-box').style.display = 'none';
 
-            const c = forced || orderedCases[currentIdx];
+            const c = orderedCases[currentIdx];
             currentCase = c;
 
             document.getElementById('case-number').innerText =
@@ -728,8 +746,9 @@
                 fbText.innerHTML = c.explanation;
             }
 
-            if (currentMode !== 'possessiv' && c._trackWord) {
-                LudiProgress.recordVocabAttempt(c._trackWord, isCorrect);
+            const schluessel = c._trackWord && kastenSchluessel(c._trackWord);
+            if (currentMode !== 'possessiv' && schluessel) {
+                LudiProgress.recordVocabAttempt(schluessel, isCorrect);
             }
 
             // Der Zaehler laeuft in der Wiederholung weiter - Absicht, kein Vergessen:

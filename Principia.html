@@ -453,11 +453,11 @@
             showRound();
         }
 
-        function showRound(forced) {
+        function showRound() {
             roundLocked = false;
             document.getElementById('feedback-box').style.display = 'none';
 
-            currentTarget = forced || LudiProgress.weightedPick(mintPool);
+            currentTarget = LudiProgress.weightedPick(mintPool);
 
             const isNoun = currentTarget.type === 'noun';
             document.getElementById('type-badge').innerText = isNoun ? 'NOMEN' : 'VERB';

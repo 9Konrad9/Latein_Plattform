@@ -230,24 +230,6 @@
     <script>
         let hp = { p1: 5, p2: 5 };
         let currentCorrectAnswer = "";
-        let currentDuelItem = null;
-        let currentQType = 0;   // 0 = Bedeutung, 1 = Formen, 2 = Klassen (fuer die Achievement-Kategorie)
-
-        /* Die feste zweite Runde nach dem Duell: Die Fragen, bei denen
-           danebengegriffen wurde, kommen noch einmal - EIN Durchgang. Sie
-           zaehlt NICHT in den Vokabelkasten (Entscheidung des Fachlehrers);
-           die Achievement-Zaehler laufen weiter.
-
-           Im Duell ist "der Fehler" nicht der Fehler EINER Person: Beide sehen
-           dieselbe Frage, und wer zuerst tippt, antwortet fuer die Runde. Die
-           Wiederholung laeuft deshalb genauso - wer zuerst tippt, antwortet -,
-           aber ohne Herzen und ohne Countdown: Das Duell ist entschieden, hier
-           geht es nur noch ums Nachschauen.
-
-           Gemerkt wird die ganze Frage, nicht nur das Wort: Zu einem Wort baut
-           nextRound() je nach Zufall eine Bedeutungs-, Formen- oder
-           Klassenfrage, und wiederholt werden soll die, die danebenging. */
-
         let countdownInterval = null;
         let activePool = [];
         let maxSelectedLesson = 0;
@@ -495,7 +477,7 @@
             return types[type] || type;
         }
 
-        function nextRound(forced) {
+        function nextRound() {
             /* Die Sperre der zuletzt gezogenen Woerter - OHNE den
                Vokabelkasten zu lesen, denn der gehoert dem Geraet und nicht
                den beiden Spielenden (siehe playerClick und progress.js).
@@ -503,16 +485,13 @@
                Vokabelspiel ohne jede Sperre: Gemessen enthielten 81 % der
                Partien in L24 dasselbe Wort zweimal, 6,5 % der Fragen direkt
                hintereinander. Aus dem Unterricht gemeldet. */
-            const item = forced ? forced.item
-                : (LudiProgress.zieheOhneKasten(activePool)
-                   || activePool[Math.floor(Math.random() * activePool.length)]);
-            currentDuelItem = item;
+            const item = LudiProgress.zieheOhneKasten(activePool)
+                || activePool[Math.floor(Math.random() * activePool.length)];
             let allowedTypes = [0];
             if (item.type === "noun" || item.type === "verb") allowedTypes.push(1, 2);
             if (item.type === "adjective") allowedTypes.push(2);
 
-            const qType = forced ? forced.qType : allowedTypes[Math.floor(Math.random() * allowedTypes.length)];
-            currentQType = qType;
+            const qType = allowedTypes[Math.floor(Math.random() * allowedTypes.length)];
             let questionText = "";
             let categoryText = "";
             let wrongPool = [];
@@ -622,7 +601,7 @@
                 }
             }
 
-            wrongPool = [...new Set(wrongPool)].sort(() => Math.random() - 0.5).slice(0, 3);
+            wrongPool = [...new Set(wrongPool)].filter(w => w !== currentCorrectAnswer).sort(() => Math.random() - 0.5).slice(0, 3);
             let safety = 0;
             while (wrongPool.length < 3 && safety < 50) {
                 safety++;

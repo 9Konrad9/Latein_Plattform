@@ -266,14 +266,13 @@
             platformNeutral: 'platform_neutral.png', platformAnswer: 'platform_answer.png'
         };
         const images = {};
-        let assetsReady = false;
 
         function loadAssets(onDone) {
             const keys = Object.keys(ASSET_FILES);
             let loaded = 0;
             keys.forEach(key => {
                 const img = new Image();
-                img.onload = img.onerror = () => { loaded++; if (loaded === keys.length) { assetsReady = true; onDone(); } };
+                img.onload = img.onerror = () => { loaded++; if (loaded === keys.length) onDone(); };
                 img.src = ASSET_PATH + ASSET_FILES[key];
                 images[key] = img;
             });
@@ -658,7 +657,7 @@
                         wort: p.targetLatin,
                         antworten: texte,
                         richtig: reihe.findIndex(q => q.isCorrect),
-                        kategorie: WORTART[p.targetEntry.type] || null
+                        kategorie: LudiProgress.wortartKategorie(p.targetEntry.type)
                     });
                 }
                 wrongCount++;
@@ -684,13 +683,6 @@
 
         }
 
-        /* Ein Herz weg - oder eben nicht. Gibt false zurueck, wenn der Lauf damit
-           zu Ende ist.
-           Zwei Faelle kosten nichts: die Wiederholungsrunde (dort soll die Liste
-           durchgespielt werden) und ein getragenes Scutum. Der Schild schuetzt
-           aber nur das Spiel: Was falsch war, ist oben schon als falsch in den
-           Vokabelkasten gegangen. Sonst liesse sich Fortschritt einsammeln. */
-        const WORTART = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' };
 
         /* Der Zaehler laeuft in der Wiederholung WEITER - Absicht, kein
            Vergessen: Trophaeen zaehlen Fleiss, der Vokabelkasten steuert die
@@ -698,7 +690,7 @@
            aufgebracht. (Dieselbe Entscheidung wie in den fuenf anderen
            Spielen mit Kategorie-Zaehlern.) */
         function wortartZaehlen(eintrag, richtig) {
-            const kategorie = eintrag && WORTART[eintrag.type];
+            const kategorie = eintrag && LudiProgress.wortartKategorie(eintrag.type);
             if (kategorie) merkeTrophaeen(LudiProgress.recordCategoryAttempt(kategorie, richtig));
         }
 
@@ -707,6 +699,11 @@
             (Array.isArray(was) ? was : [was]).forEach(u => { if (u) neueTrophaeen.push(u); });
         }
 
+        /* Ein Herz weg - oder eben nicht. Gibt false zurueck, wenn der Lauf damit
+           zu Ende ist.
+           Ein getragenes Scutum kostet nichts. Der Schild schuetzt aber nur
+           das Spiel: Was falsch war, ist oben schon als falsch in den
+           Vokabelkasten gegangen. Sonst liesse sich Fortschritt einsammeln. */
         function herzVerlieren() {
             if (schildFrames > 0) return true;
             lives--;

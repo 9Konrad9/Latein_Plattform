@@ -248,8 +248,8 @@
         <h1 class="seiten-titel">Issa currit</h1>
         <p class="seiten-untertitel">Issa läuft durch Rom – und du beantwortest unterwegs</p>
         <ul class="merkliste">
-            <li><b>Issa läuft von selbst.</b> Du springst über die Amphoren und duckst
-                dich unter die Markisen.</li>
+            <li><b>Issa läuft von selbst.</b> Du springst über die Körbe und duckst
+                dich unter den Marktständen durch.</li>
             <li><b>Vor jedem Tor wird die Zeit langsam.</b> Dann hast du ein kurzes
                 Fenster für die Antwort.</li>
             <li><b>Richtig macht schneller, falsch macht langsamer.</b> Eine falsche
@@ -448,7 +448,7 @@ const LAUF_BILD_DAUER = 0.09;      // s je Laufbild
 // =====================================================================
 // Zustand
 // =====================================================================
-let bilder = {}, geladen = false;
+let bilder = {};
 let leinwand, ctx, bandEl, F = 60, bandB = 0, bandH = 0;
 
 let pool = [], maxLektion = 999, lektionen = [];
@@ -470,7 +470,7 @@ const spiel = {
     sprungY: 0, sprungV: 0, amBoden: true,
     duckt: false, duckBis: 0,
     hindernisse: [], tore: [],
-    naechstesHindernis: 0, naechstesTor: 0,
+    naechstesHindernis: 0,
     tor: null,                     // { frage, dauer, rest }
     vorschau: null,                // die naechste Frage, schon sichtbar
     richtig: 0, gesamt: 0
@@ -486,8 +486,8 @@ function ladeBilder() {
     return new Promise(fertig => {
         namen.forEach(n => {
             const b = new Image();
-            b.onload = b.onerror = () => { if (--offen === 0) { geladen = true; fertig(); } };
-            b.src = n.indexOf('/') === -1 ? 'assets/issacurrit/' + n : 'assets/' + n;
+            b.onload = b.onerror = () => { if (--offen === 0) fertig(); };
+            b.src = 'assets/issacurrit/' + n;
             bilder[n] = b;
         });
     });
@@ -699,9 +699,8 @@ function zeichne() {
         ctx.restore();
     });
 
-    /* Hindernisse - beides Marktstaende vor den Ladenfronten: ein
-       Amphorengestell, unter dessen Hoehe sie springen muss, und ein Stand
-       mit Markise, unter deren Saum sie sich duckt. Beide bekommen
+    /* Hindernisse vor den Ladenfronten: ein flacher Korb, ueber den sie
+       springt, und ein Markttisch, unter dessen Tuchsaum sie sich duckt. Beide bekommen
        denselben Bodenschatten wie Issa; ohne ihn kleben sie an der Wand,
        statt davor zu stehen. */
     const standSchatten = (x, breite) => {
@@ -783,7 +782,7 @@ function trifft(h) {
     const unten = spiel.sprungY;                     // Issas Fuesse ueber dem Boden
     const oben = spiel.sprungY + kastenHoehe();      // ihr Kopf
     if (h.art === 'korb') return unten < KORB_H;
-    return oben > DURCHFAHRT;                        // Markise: sie haengt von oben
+    return oben > DURCHFAHRT;                        // Stand: der Saum haengt von oben
 }
 
 // =====================================================================
@@ -800,7 +799,6 @@ function naechsterHindernisAbstand() {
 function setzeTor() {
     const m = spiel.strecke + Math.max(6, spiel.v * TOR_INTERVALL);
     spiel.tore.push({ m: m, benutzt: false });
-    spiel.naechstesTor = m;
     spiel.hindernisse = spiel.hindernisse.filter(
         h => h.getroffen || Math.abs(h.m - m) >= TOR_SCHUTZ);
 }
@@ -1150,7 +1148,7 @@ function starten(gefiltert, stufen) {
         herzen: HERZEN, serie: 0, unverwundbar: 0,
         sprungY: 0, sprungV: 0, amBoden: true, duckt: false, duckBis: 0,
         hindernisse: [], tore: [],
-        naechstesHindernis: HIND_ABSTAND_MIN, naechstesTor: 0,
+        naechstesHindernis: HIND_ABSTAND_MIN,
         tor: null, vorschau: null, richtig: 0, gesamt: 0
     });
 

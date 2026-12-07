@@ -431,8 +431,7 @@
         // Baut eine Runde und würfelt aus, welches Satzglied bestimmt werden soll.
         // 'natural' = lateinische Grundstellung; das Genitiv-Attribut steht dadurch
         // direkt hinter seinem Bezugswort, worauf sich auch die Erklärung bezieht.
-        function buildRound(forced) {
-            if (forced) return forced;
+        function buildRound() {
             if (modus === 'ablativ') return buildAblativRound();
 
             for (let versuch = 0; versuch < 10; versuch++) {
@@ -508,9 +507,9 @@
             return null;
         }
 
-        function nextQuestion(forced) {
+        function nextQuestion() {
             roundLocked = false;
-            const round = buildRound(forced);
+            const round = buildRound();
             currentWords = round.words;
             currentTargetIdx = round.targetIdx;
             currentTargetRole = round.role;

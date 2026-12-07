@@ -240,8 +240,6 @@
         let activePool = [];
         let maxSelectedLesson = 0; // höchste gewählte Lektion, für die Tempus-Freischaltung im Verb-Modus
 
-        // Wiederholungsrunde für falsch beantwortete Fragen
-
         function promptLessonsAndStart(mode) {
             if (mode) gameMode = mode;
             if (typeof globalVocabularyPool === 'undefined') {
@@ -635,36 +633,30 @@
             showWave();
         }
 
-        function showWave(forced) {
+        function showWave() {
             roundLocked = false;
             document.getElementById('feedback-box').style.display = 'none';
             const ampelIcons = ['🔴', '🟡', '🟢'];
 
-            if (forced) {
-                // Wiederholungsmodus: exakt dieselbe Frage nochmal stellen
-                currentTargetObj = forced.targetObj;
-                currentRound = forced.round;
-            } else {
-                /* Normaler Modus: gewichtete Auswahl nach Ampel-Level (rote Wörter
-                   häufiger). Taugt ein Wort nicht für vier unterscheidbare
-                   Antworten, wird ein anderes gezogen - buildRoundFromSlots gibt
-                   dafür null zurück, statt die Frage mit einem Doppelgänger
-                   aufzufüllen. startDefense() hat den Topf zwar schon gesiebt,
-                   aber nicht jede FORM eines brauchbaren Wortes taugt. */
-                currentRound = null;
-                for (let versuch = 0; versuch < 25 && !currentRound; versuch++) {
-                    currentTargetObj = LudiProgress.weightedPick(targetPool)
-                                    || targetPool[Math.floor(Math.random() * targetPool.length)];
-                    currentRound = rundeFuer(currentTargetObj);
-                }
-                if (!currentRound) {
-                    // Kann nach dem Sieben in startDefense() nicht mehr vorkommen;
-                    // steht da, damit es auch dann so bleibt.
-                    alert("Für diese Lektionsauswahl lässt sich keine saubere Frage bauen. Bitte wähle weitere Lektionen.");
-                    document.getElementById('start-screen').style.display = '';
-                    document.getElementById('combat-box').style.display = 'none';
-                    return;
-                }
+            /* Gewichtete Auswahl nach Ampel-Level (rote Wörter
+               häufiger). Taugt ein Wort nicht für vier unterscheidbare
+               Antworten, wird ein anderes gezogen - buildRoundFromSlots gibt
+               dafür null zurück, statt die Frage mit einem Doppelgänger
+               aufzufüllen. startDefense() hat den Topf zwar schon gesiebt,
+               aber nicht jede FORM eines brauchbaren Wortes taugt. */
+            currentRound = null;
+            for (let versuch = 0; versuch < 25 && !currentRound; versuch++) {
+                currentTargetObj = LudiProgress.weightedPick(targetPool)
+                                || targetPool[Math.floor(Math.random() * targetPool.length)];
+                currentRound = rundeFuer(currentTargetObj);
+            }
+            if (!currentRound) {
+                // Kann nach dem Sieben in startDefense() nicht mehr vorkommen;
+                // steht da, damit es auch dann so bleibt.
+                alert("Für diese Lektionsauswahl lässt sich keine saubere Frage bauen. Bitte wähle weitere Lektionen.");
+                document.getElementById('start-screen').style.display = '';
+                document.getElementById('combat-box').style.display = 'none';
+                return;
             }
 
             currentCorrectAnswer = currentRound.correctLabel;
@@ -706,7 +698,7 @@
 
             fbBox.style.display = 'flex';
 
-            // Die Wiederholungsrunde zaehlt nicht in den Vokabelkasten.
+            // Die Wiederholung (nacharbeit.js) bucht nicht in den Kasten - nur diese Runde.
             LudiProgress.recordVocabAttempt(currentTargetObj.latin, isCorrect);
             const wordTypeLabel = gameMode === 'noun' ? 'des Substantivs' : 'des Verbs';
             // Kasus-Namen sind im Deutschen maskulin ("der Nominativ"), Person ist feminin ("die 1. Person")

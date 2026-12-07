@@ -9,6 +9,7 @@
     <script src="vocabulary.js"></script>
     <script src="progress.js"></script>
     <script src="achievementToast.js"></script>
+    <script src="bedeutung.js"></script>
     <script src="lessonFilter.js"></script>
     <script src="nacharbeit.js"></script>
     <link rel="stylesheet" href="theme.css">
@@ -391,6 +392,7 @@
     let richtung = 'lat';          // 'lat' = Latein gefragt, 'de' = Deutsch gefragt
     let aktuell = null;            // der Vokabeleintrag der laufenden Karte
     let richtigeAntwort = '';
+    let maxLektion = 999;   // höchste gewählte Stufe - entscheidet mit, was ein Wort bedeutet (bedeutung.js)
     let schonGewertet = false;     // nur der ERSTE Versuch je Karte zählt
     let fehlschuss = false;        // wurde auf DIESER Karte schon danebengetippt?
     let geschafft = 0;             // Karten in dieser Runde
@@ -585,8 +587,9 @@
 
     /* Die gefragte und die zu tippende Seite. In der Richtung 'lat' steht das
        lateinische Wort oben und die Bedeutungen unten, in 'de' umgekehrt. */
-    function gefragteSeite(e) { return richtung === 'lat' ? e.latin : e.meaning; }
-    function loesungsSeite(e) { return richtung === 'lat' ? e.meaning : e.latin; }
+    function bedeutungVon(e) { return LudiBedeutung.fuer(e, maxLektion); }
+    function gefragteSeite(e) { return richtung === 'lat' ? e.latin : bedeutungVon(e); }
+    function loesungsSeite(e) { return richtung === 'lat' ? bedeutungVon(e) : e.latin; }
 
     function wortart(type) {
         const namen = {
@@ -618,18 +621,13 @@
             ' — ' + wortart(aktuell.type);
         document.getElementById('frage-wort').textContent = gefragteSeite(aktuell);
 
-        // Ablenker: erst aus derselben Wortart (das macht die Wahl zu einer
-        // echten Bedeutungsfrage statt zu einer Formfrage), dann aufgefüllt.
-        let falsche = aktiverPool
-            .filter(i => i.type === aktuell.type && loesungsSeite(i) !== richtigeAntwort)
-            .map(loesungsSeite);
-        falsche = [...new Set(falsche)].sort(() => Math.random() - 0.5).slice(0, 3);
-        let schutz = 0;
-        while (falsche.length < 3 && schutz++ < 400) {
-            const e = aktiverPool[Math.floor(Math.random() * aktiverPool.length)];
-            const w = loesungsSeite(e);
-            if (w !== richtigeAntwort && !falsche.includes(w)) falsche.push(w);
-        }
+        // Ablenker über bedeutung.js, wie in Circus und Duell: Wortart zuerst,
+        // und KEIN Ablenker darf dem Sinn nach auch richtig sein (neben
+        // „clāmāre" stand sonst „rufen" aus vocāre als falsch zur Wahl - in
+        // Bomba kostet das mit 50 % die Bombe). In der Richtung 'de' werden
+        // dieselben Wörter geprüft, nur ihre lateinische Seite gezeigt.
+        const falsche = LudiBedeutung.waehleFalsche(
+            aktuell, aktiverPool, maxLektion, 3, loesungsSeite);
 
         const alle = [richtigeAntwort, ...falsche].sort(() => Math.random() - 0.5);
         document.querySelectorAll('.antwort-btn').forEach((btn, i) => {
@@ -652,7 +650,7 @@
         schonGewertet = true;
         if (typeof LudiProgress === 'undefined') return;
         LudiProgress.recordVocabAttempt(aktuell.latin, stimmt);
-        const kategorie = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' }[aktuell.type];
+        const kategorie = LudiProgress.wortartKategorie(aktuell.type);
         if (kategorie) {
             const neu = LudiProgress.recordCategoryAttempt(kategorie, stimmt);
             if (neu && typeof AchievementToast !== 'undefined') AchievementToast.show(neu);
@@ -869,8 +867,9 @@
             alert('Kritischer Fehler: vocabulary.js konnte nicht geladen werden.');
             return;
         }
-        LessonFilter.show(globalVocabularyPool, function (gefiltert) {
+        LessonFilter.show(globalVocabularyPool, function (gefiltert, stufen) {
             aktiverPool = gefiltert.filter(v => v.meaning && v.latin);
+            maxLektion = stufen && stufen.length ? Math.max.apply(null, stufen) : 999;
             // Vier Antwortfelder brauchen vier unterscheidbare Wörter, und mit
             // genau vieren stünde jede Runde dieselbe Auswahl da.
             if (aktiverPool.length < 8) {

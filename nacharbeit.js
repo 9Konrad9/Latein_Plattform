@@ -75,8 +75,10 @@ const LudiNacharbeit = (function () {
            ein Stapel an, den niemand mehr abtraegt. */
         const alt = lesen();
         const zusammen = alt ? alt.fragen.concat(sauber) : sauber;
+        /* Höchstens 40 - und wenn es mehr werden, fallen die ÄLTESTEN
+           weg, nicht die eben gemerkten. */
         schreiben({ spiel: spielId, titel: titel || '', zeit: Date.now(),
-                    fragen: zusammen.slice(0, 40) });
+                    fragen: zusammen.slice(-40) });
         return sauber.length;
     }
 
