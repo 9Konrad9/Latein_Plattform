@@ -198,6 +198,24 @@
         let foundSpanOrder = [];
 
 
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           RUNDENBAU   buildRound
+           SATZ        renderSentence, drawPendulumArrow, clearPendulumArrows
+           SCHRITTE    handleWordClick, advanceStep, updateInstruction, updateStepPills
+                       updateGeruestDisplay
+                       Gemerkt wird AM FEHLER (in handleWordClick), nicht am Rundenende -
+                       welcher Schritt danebenging, weiss man dort nicht mehr.
+           SPIEL       promptLessonsAndStart, startGame, showRound, finishRound
+                       onNextClicked, endGame
+           ================================================ */
+
         function promptLessonsAndStart() {
             if (typeof globalVocabularyPool === 'undefined') {
                 alert("Fehler: vocabulary.js nicht gefunden!"); return;

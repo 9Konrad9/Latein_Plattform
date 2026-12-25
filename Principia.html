@@ -223,6 +223,23 @@
 
         let sessionCoins = []; // { word, colorIdx } - für die Schatzkammer-Anzeige dieser Runde
 
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           FORMENBAU   conjugateVerb, getVerbStem, classifyPerfectPattern, fakePerfect
+                       genitivEndung, parseNounMiddle
+           DISTRAKTOREN  buildVerbDistractors, buildNounDistractors, buildVerbRound
+           SCHATZ      renderTreasuryRow, renderEndTreasuryGrid, coinClass
+                       updateOverallTreasuryDisplay
+           SPIEL       promptLessonsAndStart, startMinting, showRound, selectCoin
+                       nextRound, endMinting, fullPoolNounsAndVerbs
+           ================================================ */
+
         function fullPoolNounsAndVerbs() {
             return globalVocabularyPool.filter(v =>
                 (v.type === 'noun' || v.type === 'verb') &&

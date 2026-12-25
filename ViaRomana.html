@@ -323,6 +323,23 @@
             document.getElementById('btn-adv').onclick = () => checkAnswer("adv");
         };
 
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           ZWEI MODI   satzglied (Subjekt, Prädikat, …) und ablativ (Wann? Wo? Womit?)
+                       verfuegbareAdvKeys filtert auf kasus === "abl" - im Ablativmodus
+                       wird nie nach einem Nicht-Ablativ gefragt.
+           RUNDENBAU   buildRound, buildAblativRound
+                       startGame probt einmal und lehnt ab, statt mittendrin zu hängen.
+           SPIEL       promptLessonsAndStart, startGame, nextQuestion, checkAnswer, endGame
+           ANZEIGE     resetWagon, updateWagon, showModal, closeModal
+           ================================================ */
+
         function promptLessonsAndStart(gewaehlterModus) {
             if (typeof globalVocabularyPool === 'undefined') {
                 alert("Fehler: vocabulary.js nicht gefunden!"); return;

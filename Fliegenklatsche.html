@@ -258,6 +258,24 @@
     /* Nur die erste Bedeutung. Die Datenbank führt oft mehrere durch Komma
        getrennt ("rufen, laut rufen"); auf einer Kachel wäre das zu viel Text,
        und für das Zurufen reicht die erste. */
+    /* ================== LANDKARTE ==================
+       Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+       ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+       Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+       Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+       Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+       Fassung davon driftet ab.
+
+       Brettspiel am Beamer. Kein Richtig/Falsch, deshalb kein
+       recordVocabAttempt - Punkte zählt die Lehrkraft.
+
+       WÖRTER      waehleWoerter, deutscheSeite, lateinischeSeite, brettText
+       BRETT       baueBrett, rasterMasse, passtGedreht, mischen, neuVerteilen
+                   Nicht überlappende Kacheln auf Marmortafeln (border-image,
+                   Randbreiten in em, damit der Rahmen mitwächst).
+       SPIEL       zeigePunkte, setzeRichtung, lektionenWaehlen
+       ================================================ */
+
     function deutscheSeite(eintrag) { return eintrag.meaning.split(';')[0].split(',')[0].trim(); }
     function lateinischeSeite(eintrag) { return eintrag.latin; }
     function brettText(eintrag) {

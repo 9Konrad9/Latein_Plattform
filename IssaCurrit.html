@@ -455,6 +455,53 @@ let pool = [], maxLektion = 999, lektionen = [];
 let zieher = null;
 let neueTrophaeen = [];
 
+/* ================== LANDKARTE ==================
+   Wo was steht, damit man es nicht suchen muss.
+
+   NAMEN, KEINE ZEILENNUMMERN: Zeilen altern bei der ersten Änderung,
+   Funktionsnamen nicht. Wer eine Funktion umbenennt, zieht sie hier nach -
+   zwei Stellen mit denselben Namen driften sonst auseinander, und diese
+   hier fällt besonders leise aus (ein falscher Verweis sieht aus wie ein
+   richtiger).
+
+   AUFBAU & MASSE
+     aufbauen            einziger Einstieg, direkt gerufen (kein DOMContentLoaded)
+     masseSetzen         Bandgröße aus dem Seitenverhältnis; LÖSCHT die Leinwand
+     bodenY              die Bodenlinie, aus BODEN_ANTEIL am Bild gemessen
+     blindeLeinwand      Ersatz-Zeichenkontext, wenn getContext('2d') null gibt
+     kastenHoehe         Trefferkasten je Zustand - fest, NICHT aus dem Bild
+
+   BILDER & ZEICHNEN
+     ladeBilder          alles aus assets/issacurrit/
+     silhouette          gecachte Schattenform eines Bildes (source-in)
+     wandschatten        bindet einen Gegenstand an die Hauswand
+     zeichne             der ganze Bildaufbau: Kulisse, Stände, Issa, Tore
+
+   FRAGE & TOR
+     fensterFuer         Antwortzeit = DENKZEIT[art] + Wörter/LESETEMPO
+     blindeStrecke       wie weit Issa kommt, ohne ausweichen zu KÖNNEN
+     setzeTor            setzt das nächste Tor, räumt Hindernisse im Schutz weg
+     torOeffnen          reicht die Frage der Vorschau heraus, baut keine neue
+     frageZeigen         mit nurVorschau=true: Aufgabe ohne Antworten
+     frageWeg / antworten   Antwort verbuchen, Tempo ändern, merken
+
+   LAUF
+     schritt             die Schleife: Tempo, Sprung, Vorschau, Tor, Hindernisse
+     baueVoraus          Nachschub an Hindernissen
+     naechsterHindernisAbstand / trifft
+     springen / duckenAn / duckenAus / eingabeVergessen
+     steuerungVerdrahten   Tasten und Knöpfe
+
+   RUNDE
+     starten             Lauf beginnen (Pool + gewählte Stufen)
+     ende                Strecke verbuchen, Rekord, dann die Wiederholungsrunde
+     endbildZeigen / hudSetzen / hinweis / merkeTrophaeen
+     lektionsauswahl     Einstieg über LessonFilter.show
+
+   Die Konstanten stehen weiter oben beieinander; ihre Begründungen stehen
+   im Projektbuch, nicht hier - eine zweite Fassung davon driftet ab.
+   ================================================ */
+
 /* recordVocabAttempt gibt ein ARRAY zurueck, recordCategoryAttempt und
    recordBest je EINE Freischaltung (oder null). Eine Stelle, die beides
    schluckt, erspart drei Fallunterscheidungen am Aufrufer. */

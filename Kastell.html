@@ -240,6 +240,24 @@
         let activePool = [];
         let maxSelectedLesson = 0; // höchste gewählte Lektion, für die Tempus-Freischaltung im Verb-Modus
 
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           RUNDENBAU   rundeFuer, buildNounRound, buildVerbRound, buildRoundFromSlots
+                       buildRoundFromSlots gibt null, wenn keine saubere Frage geht.
+           DISTRAKTOREN  waehleDistraktoren, brauchbareDistraktoren, mitLesarten
+                       achsenEinfuehrung, achsenNachNeuheit, abweichendeAchsen, wortzahl
+                       Die Achsen entscheiden, was nebeneinander steht; welche Formen
+                       es überhaupt gibt, steht in formen.js.
+           SPIEL       startDefense, showWave, selectShield, loadNextWave, endGame
+                       startDefense siebt den Topf VOR dem Start.
+           ================================================ */
+
         function promptLessonsAndStart(mode) {
             if (mode) gameMode = mode;
             if (typeof globalVocabularyPool === 'undefined') {
