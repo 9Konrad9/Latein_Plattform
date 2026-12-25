@@ -94,7 +94,9 @@ Minuten, die Spielfolge aus dem Datum gewürfelt, damit die ganze Klasse dieselb
 - **Die Tests sind nicht gelöscht, sondern abgelegt** in
   `latein-tests/_abgelegt/vokabelzeit/` (Test, Gegenprobe mit vierzehn Schäden, zwei
   Proben und `einbau-lernzeit.js`, das die Einbindung wiederherstellen könnte).
-  `latein-tests` steht nicht unter Versionskontrolle – gelöscht wäre endgültig. Sie liegen
+  `latein-tests` stand damals nicht unter Versionskontrolle – gelöscht wäre endgültig
+  gewesen. (Seit dem 25. Dezember 2026 ist es ein eigenes privates Repo; der Grund, die
+  Dateien abzulegen statt zu löschen, gilt trotzdem weiter.) Sie liegen
   **ausserhalb** des Hauptordners, damit der Gesamtlauf (`test-*.js`) sie nicht findet.
 - Stehengeblieben sind zwei Dinge mit Absicht: der `passt()`-Export in `lessonFilter.js`
   (siehe `wortschatz.md`) und der aufsummierte Wert unter `zaehler.lernzeiten` im Speicher – er

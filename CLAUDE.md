@@ -397,8 +397,16 @@ dieses Namens, und darauf spielt auch das Spiel an.
   localStorage funktioniert unter `file://`-URLs in jsdom nicht zuverlässig – bei Bedarf mit
   In-Memory-Ersatz oder `http://`-Basis-URL umgehen.
   Testumgebung liegt in `C:\Users\konra\latein-tests` (Node + jsdom), bewusst AUSSERHALB des
-  OneDrive-Ordners – `node_modules` gehört nicht in die Synchronisierung und nicht ins Repo.
+  OneDrive-Ordners – `node_modules` gehört nicht in die Synchronisierung.
   Wiederverwendbare Testbasis dort: `harness.js` (`loadScripts([...])` → `{ ev, errors }`).
+  **Seit dem 25. Dezember 2026 ist `latein-tests` ein eigenes PRIVATES Repo**
+  (`github.com/9Konrad9/latein-tests`, Entscheidung des Fachlehrers). Vorher lebten die
+  ~45 Tests, die Gegenproben und alle Einstufungs-JSON auf genau einer Maschine; ein
+  Plattenschaden hätte mehr gekostet als die Arena selbst. Ein kurzlebiger Versuch, EIN
+  Werkzeug in `werkzeuge/` im Hauptrepo zu sichern, ist wieder zurückgebaut – er löste
+  0,4 % des Problems und verdeckte den Rest.
+  **Zwei Repos heißt: zweimal committen.** Wer einen Test ändert, committet dort eigens;
+  der Hauptrepo-Commit nimmt ihn NICHT mit.
 
   **Drei Tests prüfen quer über alle Spiele** (Oktober 2026, entstanden aus gehäuften
   Fehlermeldungen; sie haben beide Ursachen gefunden, die die bestehenden Tests nicht sahen):
