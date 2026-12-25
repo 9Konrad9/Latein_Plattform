@@ -754,14 +754,9 @@ Satzbau-Semantik (Stufen 2a/2b/3, satzwertige Konstruktionen), Trophäen, Caesar
   und Plinius im Georges; gebraucht Cicero das Wort übertragen, stützt sie unsere Verwendung
   nicht. Wer den Artikel öffnet, trägt Werk und Buchzahl in `progress.js` und
   `doku/trophaeen.md` nach.
-- **Klassische Vokabelspiele digitalisieren.** Vom Fachlehrer ausgewählt (September 2026),
-  noch nichts davon gebaut, Reihenfolge offen. Der harte Filter für alle: kein Server, kein
-  Login – nichts darf Geräte untereinander abstimmen müssen. Jedes Spiel läuft entweder an
-  EINEM Gerät oder am Beamer für alle.
-  **BERICHTIGUNG (Dezember 2026): „noch nichts davon gebaut" gilt seit Oktober 2026 nicht mehr** –
-  Bingo, Bomba und Memoria stehen, Quaterniō stand und ist wieder weg. Der Satz blieb drei Monate
-  stehen, während zwei Zeilen darunter das Gegenteil stand. **Berichtigt statt gestrichen, damit
-  sichtbar bleibt, dass ein datierter Stand nichts über heute sagt.**
+- **Klassische Vokabelspiele digitalisieren.** Vom Fachlehrer ausgewählt (September 2026).
+  Der harte Filter für alle: kein Server, kein Login – nichts darf Geräte untereinander
+  abstimmen müssen. Jedes Spiel läuft entweder an EINEM Gerät oder am Beamer für alle.
   - **Heißer Stuhl.** Die Klasse sieht das Wort am Beamer, eine Person nicht und muss es aus den
     Umschreibungen erraten.
   - Noch in der Diskussion: **Montagsmaler**. Das Hindernis ist die Wortauswahl – nur ein Teil des
