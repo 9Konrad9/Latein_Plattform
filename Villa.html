@@ -139,6 +139,22 @@
         // bekamen die Schüler hier also Genitive, die noch nicht dran waren.
         // Dativ und Ablativ waren hier schon immer ausgenommen.
         let maxSelectedLesson = 999;
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           BEUGUNG     declineNoun, declineAdjective, declineAdjectiveUO, declineAdjectiveI
+                       erlaubteFaelle, erlaubteNumeri
+                       Nur Nom, Gen und Akk - deshalb ist Villa von der Quantitätsfrage
+                       (statua/statuā) gar nicht betroffen.
+           SPIEL       promptLessonsAndStart, initGame, baueRunde, nextQuestion
+                       submitAnswer, zeigeEndbildschirm, updateProgressBar
+           ================================================ */
+
         function erlaubteFaelle() {
             const bekannt = NounEngine.getKnownCases(maxSelectedLesson);
             const paare = [[0, "nom"], [1, "gen"], [3, "akk"]];

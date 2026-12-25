@@ -282,6 +282,26 @@
         // Identische Konjugations-Engine wie im Formen-Kastell / Compone!
         // Adapter: liefert dasselbe Format wie zuvor [1.Sg,2.Sg,3.Sg,1.Pl,2.Pl,3.Pl] Präsens Aktiv,
         // nutzt aber intern VerbEngine (deckt alle unregelmäßigen Verben/Deponentien korrekt ab).
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           VIER MODI   startPersonal, startPossessiv und die drei
+                       promptLessonsAndStart… - jeder speichert unter EIGENER Kennung,
+                       ist aber EIN Spiel (siehe SPIEL_GRUPPEN in progress.js).
+                       backToModeSelect führt zurück zur Modusauswahl.
+           RUNDENBAU   generatePersonalRound, generateDemonstrativRound,
+                       generateRelativeRound, pronounDistractors
+                       verfuegbareDemonstrativa, lektionVon
+           BEUGUNG     conjugateVerb, declineNoun
+           SPIEL       showCase, selectOption, nextCase, endGame
+                       updateOverallProgressNote
+           ================================================ */
+
         function conjugateVerb(verbObj) {
             if (!VerbEngine.isSupported(verbObj)) return [verbObj.middle, '', '', '', '', ''];
             return VerbEngine.getFormsForTempus(verbObj, 'Präsens');

@@ -232,6 +232,28 @@
         const ctx = canvas.getContext('2d');
 
         /* ============ STAGE-GRÖSSE (per JS statt reinem CSS - zuverlässiger über alle Browser hinweg) ============ */
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           AUFBAU      resizeStage, loadAssets, imgReady, resetGame, beginRun
+                       promptLessonsAndStart
+           TURM        baueNaechsteReihe  - die EINZIGE Stelle, an der Reihen entstehen
+                       spawnRow, maintainPlatforms, setzeItem, sammleItems
+           PHYSIK      updatePhysics, handlePlatformLanding, herzVerlieren, loseLife
+                       Ein Sprung trägt genau EINE Reihe - daran hängt alles andere.
+           FRAGE       buildAnswerSet, germanGloss, updateHudWord
+           ZEICHNEN    render, gameLoop, drawPlatform, drawIssa, drawItem, getIssaPose
+                       roundRect, truncateText
+           ANZEIGE     updateHud, flashFeedback, trophaeenText, wortartZaehlen
+                       merkeTrophaeen, setupTouchControls
+           ENDE        endGame
+           ================================================ */
+
         function resizeStage() {
             const wrapper = document.querySelector('.stage-wrapper');
             const stage = document.getElementById('stage');

@@ -401,6 +401,33 @@ const PLAETZE      = 6;
    dafuer zehn Plaetze statt sechs - die sind ueberlappungsfrei, der
    Haufen-Eindruck entsteht durch eine leichte Drehung je Pergament. */
 const PLAETZE_PARADIGMA = 10;
+/* ================== LANDKARTE ==================
+   Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+   ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+   Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+   Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+   Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+   Fassung davon driftet ab.
+
+   DREI MODI   kasus (5 Fächer), numerus (10) und paradigma (ein ganzes Wort).
+               Der Modus kommt als ARGUMENT in promptLessonsAndStart, nicht
+               über eine globale Variable.
+   REGAL       baueFaecher, baueRegal, bauePlaetze, plaetzeAnzahl, istGitter
+               feldLabel
+   TOPF        baueFormenTopf, waehleForm, phSchluessel
+               Gewichtet wird das PHÄNOMEN (Deklination|Kasusmenge|Numerus),
+               nicht das Lemma - deshalb kein recordVocabAttempt.
+   PARADIGMA   paradigmaTauglich, baueParadigmaTopf, naechstesParadigmaWort
+               paradigmaFormen, legeParadigma, paradigmaGelegt, pruefeParadigma
+               paradigmaGeschafft
+   ROLLEN      neueRolle, baueRolle, lemmaZeile, passeSchriftAn, legeAufPlatz
+               setze, zurueck
+   ZIEHEN      zieherAnhaengen, fachUnter, zeigeZiel, waehle  (Pointer Events,
+               kein HTML5-Drag: dragstart feuert auf iOS-Safari nie)
+   EINSORTIEREN  einsortieren, legeInsFach, setzeInsFach
+   SPIEL       starten, zeigeAufgabe, melde, anzeige, ende
+   ================================================ */
+
 function plaetzeAnzahl() { return modus === 'paradigma' ? PLAETZE_PARADIGMA : PLAETZE; }
 const TAKT_START   = 7000;
 /* 1100, nicht 2000: Mit 2000 ms verlor niemand mehr, der 2,0 s je Rolle

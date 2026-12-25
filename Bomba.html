@@ -454,6 +454,30 @@
     let tonAn = true;
     let klang = null;
 
+    /* ================== LANDKARTE ==================
+       Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+       ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+       Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+       Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+       Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+       Fassung davon driftet ab.
+
+       LUNTE       starteLunte, luntenSchritt, explodiere
+                   luntenRest darf das DOM an KEINER Stelle erreichen - keine Zahl,
+                   kein Balken. test-bomba.js vergleicht die Kopfleiste Zeichen
+                   für Zeichen bei voller und fast abgebrannter Lunte.
+       KARTE       naechsteKarte, gefragteSeite, loesungsSeite, wortart
+                   antworte, werte, fehlerBehandeln  (Fehlschuss: 50 %, dann sicher)
+       KARTENUHR   kartenzeitMs, starteKartenUhr, stoppeKartenUhr, zeichneKartenUhr
+                   zeitAbgelaufen   - DIESE Uhr darf sichtbar sein, die Lunte nicht
+       ÜBERGABE    zeigeUebergabe, uebernehmen, zeigeBand, versteckeBand
+                   setzeRichtung
+       TON         tonKontext, tonFreischalten, piep, knallTon, klick, setzeTon
+                   zeigeTonZustand   (iOS: resume() UND stummer Puffer in der Geste)
+       BEST        holeBest, setzeBest, zeigeBest   (eigener Schlüssel, der Gruppe)
+       RUNDE       neueRunde, lektionenWaehlen
+       ================================================ */
+
     function tonKontext() {
         if (klang !== null) return klang;
         try {

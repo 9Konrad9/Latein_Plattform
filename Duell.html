@@ -252,6 +252,25 @@
         let activePool = [];
         let maxSelectedLesson = 0;
 
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           FORMAT      sichtbareHoehe, passeAnGeraet
+                       Das Besondere dieses Spiels: zwei Hälften, Höhe selbst gerechnet.
+                       Beim Aufziehen wird NICHT gemessen (vv.scale > 1.01).
+           AUFBAU      promptLessonsAndStart, initArena
+           FRAGEBAU    getVerbStem, classifyPerfectPattern, fakePerfect, translateType
+           RUNDE       nextRound, startCountdown, lockAllButtons, playerClick
+                       playerClick sperrt BEIDE Hälften - nur die schnellere antwortet,
+                       und daran hängt, dass das Duell nichts verbucht.
+           ENDE        endMatch, updateHearts
+           ================================================ */
+
         function promptLessonsAndStart() {
             if (typeof globalVocabularyPool === 'undefined' || globalVocabularyPool.length === 0) {
                 alert("Fehler: Die Datei 'vocabulary.js' konnte nicht geladen werden!");

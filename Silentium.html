@@ -398,6 +398,34 @@ const HINTERGRUND = 'assets/silentium/villa-rustica.jpg';
 const WIESE_HINTEN = 0.52, WIESE_VORN = 0.94;
 const TIEFE_HINTEN = 0.38, TIEFE_VORN = 1.30;
 
+/* ================== LANDKARTE ==================
+   Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+   ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+   Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+   Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+   Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+   Fassung davon driftet ab.
+
+   Werkzeug für die Lehrkraft, kein Spiel. Kein Vokabelkasten, keine
+   Achievement-Zähler: Stillsein ist keine Lernleistung.
+
+   MIKROFON    pegelJetzt, geglaetteterPegel, eichen (Median über 10 s)
+               schwellenLage, schwelleZeigen, pegelBalken
+               Der Pegel steht NICHT in der laufenden Leiste - was im Takt
+               ausschlägt, lädt zum Ausprobieren ein.
+   GÄSTE       gewichtetZiehen, ankuenfteWuerfeln, ankunftVon, pruefeAnkunft
+               eintreten, stoerung, stelltSichWiederAn
+               Ein Seltener wird GENAU EINMAL ausgewürfelt - sonst wären die
+               Prozentzahlen gelogen.
+   GELÄNDE     platzSuchen, tiefenFaktor, groessenFaktor
+               sichtbareWiese (unten), sichtbareBreite (seitlich)
+   ZEICHNEN    zeichneSzene, zeichneGaeste, groesseAnpassen
+   BUCH        ladeBuch, speichereBuch, insBuch, zeichneBuch
+               ladeRekord, speichereRekord, rekordZeigen
+   LAUF        starten, schleife, beenden, anzeigeAuffrischen, zeigeMeldung
+               mmss, haeufigkeitswort, erreichbarText
+   ================================================ */
+
 function tiefenFaktor(y) {
     const t = (y - WIESE_HINTEN) / (WIESE_VORN - WIESE_HINTEN);
     const g = Math.pow(Math.max(0, Math.min(1, t)), 1.4);

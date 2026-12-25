@@ -304,6 +304,23 @@
            4 Sekunden, eine lange entsprechend mehr. */
         const WOERTER_JE_SEKUNDE = 3;
 
+        /* ================== LANDKARTE ==================
+           Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+           ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+           Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+           Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+           Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+           Fassung davon driftet ab.
+
+           AUFBAU      resizeArena, initRace, startRace
+           RENNEN      tickTimer, updateDashboard, updatePositions, getChariotCoords
+           FRAGE       nextQuestion, checkAnswer, zeitAbgelaufen
+                       frageSchnappschuss  - die Frage SAMT Antworten für die Wiederholung
+           KARTENMODUS zeigeKarte, deckeAuf, beurteileKarte   (kein Ende, läuft bis zum Menü)
+           KARTENUHR   kartenzeitSekunden, starteKartenUhr, stoppeKartenUhr
+           ENDE        endGame, translateType
+           ================================================ */
+
         function kartenzeitSekunden() {
             const felder = [];
             for (let i = 0; i < 4; i++) felder.push(document.getElementById('opt' + i).textContent || '');

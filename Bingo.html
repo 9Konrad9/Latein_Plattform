@@ -332,6 +332,26 @@ let bingoGemeldet = false;
 
    Seit Oktober 2026 steht die Siebung in bedeutung.js - Memory braucht
    genau dieselbe, und ein drittes Spiel käme sonst zur dritten Kopie. */
+/* ================== LANDKARTE ==================
+   Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+   ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+   Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+   Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+   Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+   Fassung davon driftet ab.
+
+   ZWEI ROLLEN beamer (Wörter aufrufen) und karte (eigenes Spielfeld).
+               Abgestimmt wird zwischen den Geräten NICHTS ausser der
+               Lektionsspanne - daran hängt, dass es ohne Server geht.
+   TOPF        baueTopf, mische   (nur Wörter mit EINDEUTIGER Bedeutung)
+   BEAMER      richteAufruferEin, naechstesWort, bedeutungZeigen, zeichneListe
+               zaehlerAuffrischen
+   KARTE       richteKarteEin, neueKarte, zeichneKarte, kippeZelle, pruefeBingo
+               Bei Bingo nennt die Karte die vier LATEINISCHEN Wörter der Reihe -
+               die einzige Brücke zur Aufrufliste.
+   START       starte, knoepfe
+   ================================================ */
+
 function baueTopf(pool) {
     return LudiBedeutung.eindeutigerTopf(pool);
 }

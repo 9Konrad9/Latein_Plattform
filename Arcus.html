@@ -372,6 +372,26 @@
         document.getElementById('btn-vorzeitig').addEventListener('click', () => chooseTime('vorzeitig'));
     };
 
+    /* ================== LANDKARTE ==================
+       Wo was steht, damit man es nicht suchen muss. NAMEN, KEINE
+       ZEILENNUMMERN: Zeilen altern bei der ersten Änderung, Namen nicht.
+       Wer eine Funktion umbenennt, zieht sie hier nach - ein falscher
+       Verweis sieht aus wie ein richtiger und fällt sonst nie auf.
+       Die Begründungen stehen im Projektbuch, nicht hier: eine zweite
+       Fassung davon driftet ab.
+
+       VIER MODI   AcI, PC, Abl. abs., gemischt - alles Modusabhängige steht in MODI
+                   (Titel, Schrittfolge, Beschriftung, Baufunktion, nötige Lektion).
+       RUNDENBAU   buildRound, partizipIdx, bezugIdx, zeitIstFrage
+       TREFFER     istTreffer, markiereTreffer, markiere, handleWordClick
+                   merkeWortfrage  - merkt AM FEHLER, für die Wiederholungsrunde
+                   istTreffer statt Rollenvergleich: Das Bezugswort hat keine
+                   eigene Rolle, es ist das, worauf head zeigt.
+       SCHRITTE    chooseArt, chooseTime, updateInstruction, melde
+       BOGEN       resetArch, renderSentence
+       SPIEL       startGame, showRound, finishRound, onNextClicked, endGame
+       ================================================ */
+
     function promptLessonsAndStart() {
         if (typeof globalVocabularyPool === 'undefined') {
             alert('Fehler: vocabulary.js nicht gefunden!'); return;
