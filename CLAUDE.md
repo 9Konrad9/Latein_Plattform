@@ -728,11 +728,9 @@ erzeugten Sätze pro Lektionsgrenze nichts Verfrühtes enthalten.
 
 ## Offene Punkte / auf der Liste
 
-**Was hier steht, ist wirklich offen.** Was gebaut und entschieden ist, steht in `doku/` – dort
-auch die Begründungen, die man braucht, bevor man eine dieser Entscheidungen umdreht: die
-Nacharbeit in `doku/nacharbeit.md`, die Satzbau-Semantik (Stufen 2a, 2b, 3 und die satzwertigen
-Konstruktionen) in `doku/satzbau.md`, Trophäen und Profil in `doku/trophaeen.md`, die
-Caesar-Bedeutungen (`meaningAb`) in `doku/wortschatz.md`.
+**Was hier steht, ist wirklich offen.** Was gebaut und entschieden ist, steht in `doku/` – samt
+den Begründungen, die man braucht, bevor man eine dieser Entscheidungen umdreht: Nacharbeit,
+Satzbau-Semantik (Stufen 2a/2b/3, satzwertige Konstruktionen), Trophäen, Caesar-Bedeutungen.
 
 - **`rēs pūblica` und die anderen mehrwortigen Nomen KNG-kongruent beugen.** Heute bleiben Dativ,
   Akkusativ und Ablativ `null` („lieber eine Lücke als eine erfundene Form"), und *rem pūblicam*
@@ -756,9 +754,14 @@ Caesar-Bedeutungen (`meaningAb`) in `doku/wortschatz.md`.
   und Plinius im Georges; gebraucht Cicero das Wort übertragen, stützt sie unsere Verwendung
   nicht. Wer den Artikel öffnet, trägt Werk und Buchzahl in `progress.js` und
   `doku/trophaeen.md` nach.
-- **Noch zu digitalisieren, aus der Auswahl des Fachlehrers.** Harter Filter für beide: **kein
-  Server, kein Login** – nichts darf Geräte untereinander abstimmen müssen; jedes Spiel läuft an
+- **Klassische Vokabelspiele digitalisieren.** Vom Fachlehrer ausgewählt (September 2026),
+  noch nichts davon gebaut, Reihenfolge offen. Der harte Filter für alle: kein Server, kein
+  Login – nichts darf Geräte untereinander abstimmen müssen. Jedes Spiel läuft entweder an
   EINEM Gerät oder am Beamer für alle.
+  **BERICHTIGUNG (Dezember 2026): „noch nichts davon gebaut" gilt seit Oktober 2026 nicht mehr** –
+  Bingo, Bomba und Memoria stehen, Quaterniō stand und ist wieder weg. Der Satz blieb drei Monate
+  stehen, während zwei Zeilen darunter das Gegenteil stand. **Berichtigt statt gestrichen, damit
+  sichtbar bleibt, dass ein datierter Stand nichts über heute sagt.**
   - **Heißer Stuhl.** Die Klasse sieht das Wort am Beamer, eine Person nicht und muss es aus den
     Umschreibungen erraten.
   - Noch in der Diskussion: **Montagsmaler**. Das Hindernis ist die Wortauswahl – nur ein Teil des
@@ -768,9 +771,9 @@ Caesar-Bedeutungen (`meaningAb`) in `doku/wortschatz.md`.
     durchweg nicht – damit ist die Auswahl grob vorsortiert. Die Entscheidung „kann man das
     malen?" bleibt trotzdem eine eigene.
 
-  Gebaut sind daraus Bingo, Bomba und Memoria; **Quartett ist daran gescheitert, dass nur jeder
-  dritte Zug einer Partie überhaupt eine Zuordnung war** – vor dem nächsten Spiel dieser Art
-  lohnt die Frage, wie viele Züge einer Partie wirklich Lernen sind (`doku/geloescht.md`).
+  **Quaterniō ist daran gescheitert, dass nur jeder dritte Zug einer Partie überhaupt eine
+  Zuordnung war** – vor dem nächsten Spiel dieser Art lohnt die Frage, wie viele Züge einer
+  Partie wirklich Lernen sind (`doku/geloescht.md`).
 
 - **Wer eine Achievement-Kategorie ergänzt, trägt sie in `CATEGORY_META` ein** – sonst
   erscheint sie auf der Trophäenseite mit dem Ersatznamen, also ohne Symbol und ohne
