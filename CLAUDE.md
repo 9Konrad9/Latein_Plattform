@@ -399,9 +399,6 @@ dieses Namens, und darauf spielt auch das Spiel an.
   Testumgebung liegt in `C:\Users\konra\latein-tests` (Node + jsdom), bewusst AUSSERHALB des
   OneDrive-Ordners – `node_modules` gehört nicht in die Synchronisierung und nicht ins Repo.
   Wiederverwendbare Testbasis dort: `harness.js` (`loadScripts([...])` → `{ ev, errors }`).
-  **Eine Reparatur dort lebt nur auf EINER Maschine.** Dagegen `werkzeuge/` im Projekt:
-  Zweitschriften, die nicht laufen, sondern überleben. `welche-tests.js` meldet selbst, wenn
-  seine abweicht (`--sichern`); die ~45 Tests sind noch ungesichert. → `werkzeuge/LIESMICH.md`
 
   **Drei Tests prüfen quer über alle Spiele** (Oktober 2026, entstanden aus gehäuften
   Fehlermeldungen; sie haben beide Ursachen gefunden, die die bestehenden Tests nicht sahen):
