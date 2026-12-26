@@ -35,7 +35,10 @@ const LudiProgress = (() => {
             return data;
         } catch (e) {
             console.warn('Fortschritt konnte nicht geladen werden:', e);
-            return { games: {}, vocab: {}, achievements: { streakCurrent: 0, streakBest: 0, totalAnswered: 0, daysPlayed: [], categories: {}, unlockedTiers: {} } };
+            // zaehler und profil gehören dazu - ohne sie warf recordCount()
+            // bei unlesbarem Speicher (z. B. die Trophäe Hartnäckig).
+            return { games: {}, vocab: {}, achievements: { streakCurrent: 0, streakBest: 0, totalAnswered: 0, daysPlayed: [], categories: {}, unlockedTiers: {}, zaehler: {} },
+                     profil: { name: '', titel: '' } };
         }
     }
 
@@ -167,7 +170,7 @@ const LudiProgress = (() => {
         return _load().achievements.zaehler[name] || 0;
     }
 
-    /** Wie viele der zwölf Spiele hat dieses Gerät schon gespielt? */
+    /** Wie viele der Spielgruppen (SPIEL_GRUPPEN) hat dieses Gerät schon gespielt? */
     function _breite(data) {
         return SPIEL_GRUPPEN.filter(gruppe => gruppe.some(id => data.games[id])).length;
     }
@@ -421,8 +424,16 @@ const LudiProgress = (() => {
             .slice(0, n);
     }
 
+    /* Löscht den Fortschritt, behält aber Name und Titel (siehe _load):
+       Vorher flog der ganze Speicher weg, `profil` eingeschlossen. */
     function resetProgress() {
+        const profil = _load().profil;
         localStorage.removeItem(STORAGE_KEY);
+        if (profil && (profil.name || profil.titel)) {
+            const data = _load();
+            data.profil = profil;
+            _save(data);
+        }
     }
 
     // ============================================================
@@ -548,7 +559,8 @@ const LudiProgress = (() => {
            morgen ein Spiel WENIGER - und wer bei genau einer Schwelle stand,
            verlöre dadurch eine Stufe. Das ist dieselbe Regel wie beim Umbau
            auf sieben Stufen: nach unten rücken, nie nach oben. Elf Gruppen,
-           Höchststufe bei 10 - also mit zehn von elf Spielen erreichbar.
+           Höchststufe bei 10 - damals mit zehn von elf Spielen erreichbar,
+           heute (dreizehn Gruppen, siehe SPIEL_GRUPPEN) noch leichter.
            Dass die Decke stimmt, prüft `test-achievements.js` am MENÜ, nicht
            an dieser Liste. */
         { id: 'breite', icon: '🧭', title: 'Weitgereist', unit: 'verschiedene Spiele gespielt',
@@ -703,16 +715,14 @@ const LudiProgress = (() => {
        Pronomina-Runden auf vier Spiele.
        Draußen bleiben die Gruppenspiele (Fliegenklatsche, Bingo, Bomba,
        Memoria) - sie speichern bewusst kein Ergebnis, weil die Leistung der
-       Klasse gehört und nicht dem Gerät. Und das Duell: Es bedient zwar
-       Vokabelkasten und Kategorien, speichert aber kein Ergebnis - siehe den
-       offenen Punkt in CLAUDE.md. `test-achievements.js` prüft, dass diese
+       Klasse gehört und nicht dem Gerät. `test-achievements.js` prüft, dass diese
        Liste genau die Kennungen abdeckt, die die Spiele wirklich speichern -
        deshalb musste `quartett` hier raus, als die Datei gelöscht wurde. */
     /* Das Duell steht hier, obwohl es nichts anderes verbucht: "Weitgereist"
        zaehlt Breite, nicht Koennen - wer ein Duell gespielt hat, war in
        diesem Spiel. Seinen Eintrag unter games schreibt markiereGespielt().
-       Die Leiter der Trophaee BLEIBT dabei unveraendert: Eine zwoelfte Gruppe
-       macht jede Schwelle leichter, niemand verliert eine Stufe. Sie
+       Die Leiter der Trophaee BLEIBT dabei unveraendert: Jede weitere Gruppe
+       (das Duell als zwoelfte, Issa currit als dreizehnte) macht jede Schwelle leichter, niemand verliert eine Stufe. Sie
        anzuheben waere gegen die Projektregel "nach unten ruecken, nie nach
        oben" - wer heute genau zehn Gruppen hat, verlor sonst den Triumph. */
     const SPIEL_GRUPPEN = [
@@ -744,6 +754,15 @@ const LudiProgress = (() => {
 
     // Anzeige-Label + Icon pro Kategorie-Schlüssel. Neue Kategorien können hier
     // einfach ergänzt werden, sobald ein Spiel sie über recordCategoryAttempt meldet.
+    /* Die Wortart als Trophäen-Kategorie, für Fragen nach der BEDEUTUNG.
+       Stand vorher als Literal in Circus (4×), Bomba und IssaJump - und die
+       Kategorie-Kennung IST die Trophäen-Kennung, ein Tippfehler an einer
+       Stelle legte still eine zweite Trophäe an. Wortarten ohne eigene
+       Kategorie liefern null. (formen.js führt dieselbe Tabelle als
+       KATEGORIE_WORTART für fragen.js - beide gleich halten.) */
+    const WORTART_KATEGORIE = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' };
+    function wortartKategorie(type) { return WORTART_KATEGORIE[type] || null; }
+
     const CATEGORY_META = {
         'Substantiv': { icon: '📜', label: 'Substantive' },
         'Verb': { icon: '⚡', label: 'Verben' },
@@ -795,8 +814,12 @@ const LudiProgress = (() => {
         'Partizipialkonstruktion': { icon: '⚖️', label: 'PC oder Abl. abs.?' }
     };
 
+    /* Das ÖRTLICHE Datum. toISOString() rechnet in UTC - zwischen Mitternacht
+       und 1 bzw. 2 Uhr galt damit noch der Vortag. */
     function _todayString() {
-        return new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+        const d = new Date();
+        const zwei = n => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()); // "YYYY-MM-DD"
     }
 
     /** Ermittelt für einen Wert und eine Schwellwert-Liste die erreichte Stufe (0-4). */
@@ -932,17 +955,13 @@ const LudiProgress = (() => {
        hat die niemand, und eine leere Auswahlliste ist genau das, was an
        ausgegrauten Trophäen kritisiert wurde. Also trägt jeder von Anfang an
        einen: Discipulus oder Discipula. Das ist zugleich die EINZIGE Stelle,
-       an der es eine weibliche Form zu wählen gibt - siehe die Notiz unten.
+       an der es von Anfang an eine weibliche Form zu wählen gibt - siehe die Notiz unten.
 
-       OFFEN UND BEWUSST NICHT ENTSCHIEDEN: Drei der fünf Ehrentitel sind im
-       Lateinischen männliche Personenbezeichnungen (Prīmus pīlus, Imperātor,
-       Pater patriae). Solange sie nur Trophäennamen waren, stellte sich die
-       Frage nicht; wer sie jetzt als EIGENEN Titel trägt, ist eine bestimmte
-       Person. Māter patriae ist belegt (Livia), Imperātrīx ist spätlateinisch
-       und selten, und bei Prīmus pīlus gibt es keine Form - *prīma pīla wäre
-       falsch, pīlus ist der Rang. Das ist eine fachliche Entscheidung und
-       gehört dem Fachlehrer, nicht mir. Die beiden Kränze (cīvica, mūrālis)
-       sind Gegenstände und davon nicht betroffen. */
+       ENTSCHIEDEN (Fachlehrer, November 2026): Weibliche Formen, soweit sie
+       belegt sind - Māter patriae (Tacitus, ann. 1,14) und Imperātrīx (dünn
+       belegt, siehe EHRENTITEL). Bei Prīmus pīlus gibt es keine Form -
+       *prīma pīla wäre falsch, pīlus ist der Rang. Die beiden Kränze
+       (cīvica, mūrālis) sind Gegenstände und davon nicht betroffen. */
     const ANFANGSTITEL = [
         { id: 'discipulus', icon: '📖', titel: 'Discipulus',
           idW: 'discipula', titelW: 'Discipula',
@@ -1116,6 +1135,7 @@ const LudiProgress = (() => {
         getBoxSummary,
         getWeakVocab,
         resetProgress,
+        wortartKategorie,
         recordCategoryAttempt,
         getAchievementOverview,
         getTotalUnlockedCount,

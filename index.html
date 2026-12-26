@@ -298,7 +298,8 @@
                 <div class="game-title">Issa currit</div>
                 <div class="game-focus">Schwerpunkt: Bedeutung, Formen und Stammformen gemischt</div>
                 <div class="game-desc">
-                    Issa läuft durch Rom und du weichst Amphoren und Markisen aus. Vor
+                    Issa läuft durch Rom und du springst über Körbe und
+                    duckst dich unter Marktständen durch. Vor
                     jedem Tor wird die Zeit langsam - richtig macht schneller, falsch
                     macht langsamer. Gewertet wird die Strecke.
                 </div>
@@ -622,13 +623,14 @@
                Bestleistung - die erreichte Höhe. Sie steht vorn, weil sie die
                ist, über die gesprochen wird; die Quote bleibt daneben stehen,
                damit die Karte weiter zeigt, dass hier Vokabeln geübt werden. */
-            if (gameId === 'issajump') {
-                const hoehe = LudiProgress.getBest('issajump', 'hoehe');
-                const p = LudiProgress.getGameProgress('issajump');
+            if (gameId === 'issajump' || gameId === 'issacurrit') {
+                // Issa currit: dasselbe mit der gelaufenen Strecke.
+                const hoehe = LudiProgress.getBest(gameId, gameId === 'issajump' ? 'hoehe' : 'strecke');
+                const p = LudiProgress.getGameProgress(gameId);
                 if (hoehe || p) {
                     badge.classList.add('has-score');
                     const teile = [];
-                    if (hoehe) teile.push(`${hoehe} m hoch`);
+                    if (hoehe) teile.push(gameId === 'issajump' ? `${hoehe} m hoch` : `${hoehe} m weit`);
                     if (p) teile.push(`Vokabeln ${p.bestScore}/${p.maxScore}`);
                     badge.innerText = `🏆 ${teile.join(' · ')}`;
                 } else {

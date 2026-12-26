@@ -4,8 +4,8 @@
    <script src="fragen.js"><\/script>
 
    EINE FRAGE, N KURZE ANTWORTEN - UND DAS SPIEL MUSS NICHT WISSEN, WELCHER
-   ART SIE IST. Dasselbe Prinzip wie in review.js: Dort ist der gemerkte
-   Gegenstand fuer das Modul undurchsichtig, hier ist die Fragenart fuer das
+   ART SIE IST. Dasselbe Prinzip wie in nacharbeit.js: Dort ist die gemerkte
+   Frage fuer das Modul undurchsichtig, hier ist die Fragenart fuer das
    Spiel undurchsichtig. Ein Laufspiel mit drei Spuren und ein Sprungspiel
    mit vier Plattformen bekommen damit denselben Stoff, ohne dass einer von
    beiden etwas ueber Deklinationen wissen muss.
@@ -262,7 +262,7 @@ const LudiFragen = (function () {
     }
 
     /** Eine neue Fragenquelle. Rueckgabe wird bei jedem Aufruf wieder
-        hereingereicht - wie LudiReview.neu(). */
+        hereingereicht. */
     function neu(opt) {
         const z = zustand(opt);
         const gewuenscht = opt.arten && opt.arten.length ? opt.arten : ARTEN;

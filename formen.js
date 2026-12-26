@@ -101,6 +101,7 @@ const LudiFormen = (() => {
        Form gibt, die etwas hergäbe. Wortarten ohne eigene Kategorie
        (Adverb, Konjunktion, Präposition, Pronomen) liefern null; dann wird
        eben nichts gezählt, statt eine Kategorie zu erfinden. */
+    // Gleich halten mit wortartKategorie() in progress.js.
     const KATEGORIE_WORTART = { noun: 'Substantiv', verb: 'Verb', adjective: 'Adjektiv' };
 
     const KASUS_LABELS = { Nom: 'Nominativ', Gen: 'Genitiv', Dat: 'Dativ', Akk: 'Akkusativ', Abl: 'Ablativ' };
