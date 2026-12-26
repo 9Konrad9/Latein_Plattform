@@ -190,6 +190,35 @@ const SentenceEngine = (() => {
     }
 
     /**
+     * Schränkt den SUBJEKT-Topf ein, auf Verlangen des Aufrufers (`subjArt`).
+     * Gebraucht von Spielen, deren Aufgabe am Subjekt hängt: Ein Pronomen, das
+     * sein Genus und seinen Numerus vom Bezugswort holt, braucht ein Bezugswort,
+     * über das sich ein sinnvoller Satz sagen lässt.
+     *
+     * WARUM NICHT ÜBER DEN NOMEN-TOPF: Verengt der Aufrufer `nounPool` selbst,
+     * läuft der OBJEKT-Filter leer und fällt dokumentiert auf den vollen Topf
+     * zurück - die Verengung erzeugt dann genau die Fehler, die sie verhindern
+     * soll (gemessen: `fīlia sorōrēs intrat`, obwohl `intrāre` korrekt
+     * `objArt: sache, objFeld: [ort]` trägt). Dieselbe Falle wie bei
+     * `puella condita` in doku/satzbau.md. Deshalb wird NUR das Subjekt
+     * verengt; Objekt, Attribut und Handlungsträger ziehen weiter aus `nomen`.
+     *
+     * KEIN RÜCKFALL, nach dem Vorbild des AcI-Kopfsatzes (`kopfPool`) und des
+     * Sachfeldes: Bleibt nichts übrig, gibt `build` `null` und der Aufrufer
+     * nimmt eine andere Lektionsauswahl oder ein anderes Verb. Ein Rückfall
+     * stellte das Tier wieder hin, das hier gerade weggefiltert wurde.
+     *
+     * `subjBelebt` am Verb bleibt davon unberührt: Es sagt, was das VERB
+     * verlangt, `subjArt` sagt, was das SPIEL braucht. Beide greifen
+     * nacheinander.
+     */
+    function subjektTopf(pool, subjArt) {
+        if (subjArt === 'person') return pool.filter(n => n.belebt === 'person');
+        if (subjArt === 'belebt') return pool.filter(istBelebt);
+        return pool;
+    }
+
+    /**
      * Semantik Stufe 2, die Objektseite. Stufe 1 hat gefragt, wer HANDELN kann
      * (`subjBelebt`); hier geht es darum, was ein Verb als Objekt verträgt.
      * Ohne das griff `baueObjekt` blind in den Topf, und heraus kamen Sätze wie
@@ -397,7 +426,7 @@ const SentenceEngine = (() => {
         }
         if (nomen.length < 2 || !verben.length) return null;
 
-        const nomNomen = mitKasus(nomen, 'nom');
+        const nomNomen = subjektTopf(mitKasus(nomen, 'nom'), opt.subjArt);
         if (!nomNomen.length) return null;
 
         const kombis = VerbEngine.getKnownCombinations(maxLesson);
@@ -730,7 +759,7 @@ const SentenceEngine = (() => {
         const partVerben = (opt.verbPool || []).filter(v => partizipVerbTauglich(v, art, maxLesson));
         if (nomen.length < 2 || !verben.length || !partVerben.length) return null;
 
-        const nomNomen = mitKasus(nomen, 'nom');
+        const nomNomen = subjektTopf(mitKasus(nomen, 'nom'), opt.subjArt);
         const ablNomen = mitKasus(nomen, 'abl');
         if (!nomNomen.length) return null;
         if (variante === 'ablabs' && !ablNomen.length) return null;
@@ -970,7 +999,7 @@ const SentenceEngine = (() => {
         const koepfe = verben.filter(v => v.aci);
         if (nomen.length < 2 || !koepfe.length || !verben.length) return null;
 
-        const nomNomen = mitKasus(nomen, 'nom');
+        const nomNomen = subjektTopf(mitKasus(nomen, 'nom'), opt.subjArt);
         const akkNomen = mitKasus(nomen, 'akk');
         if (!nomNomen.length || !akkNomen.length) return null;
 
@@ -1105,6 +1134,7 @@ const SentenceEngine = (() => {
         valenzen,
         verbTauglich,
         nomenTauglich,
+        subjektTopf,
         mische
     };
 })();

@@ -137,6 +137,56 @@ dieser einen Stelle.
     auf „nur noch Personen" zusammengefallen – die Sätze wären korrekt, aber eintönig, und
     das fiele erst im Unterricht auf). `gegenprobe-genitiv.js` baut sieben Schäden ein.
 
+- **`subjArt`: das SPIEL darf das Subjekt verengen** – GEBAUT (Dezember 2026). Für ein
+  Pronomen-Spiel hängt die Aufgabe am Bezugswort: `is` und `quī` holen Genus und Numerus
+  von dort. Ein Bezugswort, über das kein sinnvoller Satz zu sagen ist, macht die Aufgabe
+  unlesbar, ohne sie falsch zu machen.
+  - **Der Befund dahinter:** `subjBelebt` ist ein **Wahrheitswert** und kennt nur
+    „Lebewesen". Die acht Tiere (*catella, equus, canis, bōs, lupa, avis, bēstia, iūmentum*)
+    gelten damit als taugliche Subjekte. **Gemessen über je 2000 Sätze: 11,4 % (L9),
+    10,4 % (L16), 8,5 % (L35) aller Sätze haben ein Tier als Subjekt**, und von Hand
+    durchgesehen sind rund zwei Drittel davon Unsinn – *bovēs canunt*, *dolum canis
+    īnstituet*, *cōnsilia bēstia negat*, *sermōnem equī īnstituunt*.
+  - **DER WEG, DER NICHT GEHT, UND ICH BIN IHN ZUERST GEGANGEN: den `nounPool` verengen.**
+    Dann findet `nurSachen` nichts mehr und fällt dokumentiert auf den vollen Topf zurück –
+    die Verengung **erzeugt** genau die Fehler, die sie verhindern soll. Gemessen kam
+    *fīlia sorōrēs intrat* heraus, obwohl *intrāre* korrekt `objArt: sache,
+    objFeld: ["ort"]` trägt. **Die Einstufung war tadellos, der Messaufbau war falsch** –
+    dieselbe Falle wie bei `puella condita` weiter unten, nur von der anderen Seite.
+    Deshalb verengt `subjektTopf` **nur das Subjekt**; Objekt, Attribut und Handlungsträger
+    ziehen weiter aus dem vollen Topf.
+  - **KEIN RÜCKFALL**, nach dem Vorbild des AcI-Kopfsatzes und des Sachfeldes: Bleibt nichts
+    übrig, gibt `build` `null`. Ein Rückfall stellte das Tier wieder hin, das gerade
+    weggefiltert wurde.
+  - **Der AcI hatte das Problem längst gelöst** – `kopfPool` filtert seit Oktober 2026 auf
+    `belebt === 'person'`, mit dem Kommentar „Sagen, denken und befehlen kann nur ein Mensch
+    – ein Tier nicht (*bōs iubet*)". Gesucht war also kein neues Verfahren, sondern dasselbe
+    an drei weiteren Stellen. `subjArt` wirkt in `build`, `buildAcI` **und**
+    `buildParticipium`; in nur einem davon wäre es in den beiden anderen ein stilles
+    Nichts.
+  - **Gemessen**: Verstöße 0 über fünf Lektionsspannen, die Ausbeute bleibt bei 200/200.
+    Von Hand durchgesehen: **0 von 36 Sätzen klar unmöglich** (L9 und L16, Zuschnitt
+    Subjekt–Prädikat–Objekt), gegenüber 7 von 36 bei vollem Zuschnitt ohne `subjArt`.
+  - **WAS STATTDESSEN NICHT GEBAUT WURDE, und warum das die wichtigere Zeile ist:** Der
+    naheliegende Weg war ein neues Feld am Verb – „verlangt einen Menschen" statt nur
+    „verlangt ein Lebewesen". Die Einstufung dafür liegt fertig als
+    `latein-tests/subjekt-person.json` (**92 Verben in sieben Gruppen**, dazu 12 strittige;
+    jedes Lemma gegen den Bestand geprüft). Sie ist **nicht eingebaut**, weil die
+    Wirkungsmessung vorher lief: Sie hätte **1,8 % (L9), 2,6 % (L16), 3,2 % (L35)** aller
+    Sätze erfasst – also 16 bis 38 % der Tier-Sätze, nicht alle. Die früheren Stufen haben
+    41,5 %, 28 %, 20 % und 21,3 % auf null gedrückt; zweimal steht in dieser Datei „hier ist
+    ein guter Punkt zum Aufhören". Ein Parameter schlägt 92 Einstufungen, und die Messung
+    hat das entschieden, nicht das Gefühl. **Die JSON bleibt liegen** – wer sie einbauen
+    will, kennt ihren Preis.
+  - `test-subjekt.js` prüft am Verhalten, mit sieben Proben; drei davon gäben sonst stillen
+    Fehlalarm: **Probe 0** (es kommt überhaupt etwas heraus), **Probe 4** (kein Rückfall –
+    ein Topf ohne Personen muss 0 von 200 Sätzen liefern) und **Probe 5** (das OBJEKT bleibt
+    unberührt, es stehen weiter Sachen darin). `gegenprobe-subjekt.js` baut fünf Schäden ein
+    und findet alle fünf. **Schaden 5 ist der Grund für die Gegenprobe:** Er baut die kaputte
+    Lösung ein – den ganzen Nomen-Topf verengen – und sie **besteht Probe 1 mühelos**, weil
+    das Subjekt ja eine Person ist. Nur Probe 5 fängt sie. Ohne diesen Schaden wüsste
+    niemand, ob Probe 5 etwas bewacht.
+
 - **Satzwertige Konstruktionen: die ENGINE-Seite ist gebaut** (Oktober 2026), die Modi in
   `Arcus.html` stehen noch aus.
   - **`VerbEngine.getPPPForm(verb, kasus, numerus, genus)`** liefert eine einzelne PPP-Form.
